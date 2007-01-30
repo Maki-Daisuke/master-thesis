@@ -1,7 +1,8 @@
 all: thesis.pdf
 
 thesis.dvi: thesis.tex      \
-            thesis.bbl
+            thesis.bbl      \
+            divide.eps
 	platex thesis
 	platex thesis
 
