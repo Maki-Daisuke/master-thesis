@@ -1,0 +1,77 @@
+\begin{thebibliography}{10}
+
+\bibitem{Appel}
+Andrew~W. Appel.
+\newblock {\em Compiling with continuations}.
+\newblock Cambridge University Press, New York, NY, USA, 1992.
+
+\bibitem{Danvy}
+Olivier Danvy and Andrzej Filinski.
+\newblock Abstracting control.
+\newblock In {\em LFP '90: Proceedings of the 1990 ACM conference on LISP and
+  functional programming}, pages 151--160, New York, NY, USA, 1990. ACM Press.
+
+\bibitem{ECMA262}
+ECMA.
+\newblock {\em ECMAScript Language Specification}, third edition, March 2000.
+
+\bibitem{Flanagan}
+David Flanagan.
+\newblock {\em JavaScript: The Definitive Guide, 5th edition}.
+\newblock O'Reilly \& Associates, Inc., Sebastopol, CA, USA, 2006.
+
+\bibitem{Trampolined}
+Steven~E. Ganz, Daniel~P. Friedman, and Mitchell Wand.
+\newblock Trampolined style.
+\newblock In {\em ICFP '99: Proceedings of the fourth ACM SIGPLAN international
+  conference on Functional programming}, pages 18--27, New York, NY, USA, 1999.
+  ACM Press.
+
+\bibitem{Ajax}
+Jesse~James Garrett.
+\newblock Ajax: A new approach to web applications.
+\newblock http://\linebreak[0]www.\linebreak[0]adaptivepath.\linebreak[0]com/\linebreak[0]publications/\linebreak[0]essays/\linebreak[0]archives/\linebreak[0]000385.php,
+  February 2005.
+
+\bibitem{RABBIT}
+Jr. Guy L.~Steele.
+\newblock Rabbit: A compiler for scheme.
+\newblock Technical report, Cambridge, MA, USA, 1978.
+
+\bibitem{JavaCard}
+Peng Li and Steve Zdancewic.
+\newblock Advanced control flow in java card programming.
+\newblock In {\em LCTES '04: Proceedings of the 2004 ACM SIGPLAN/SIGBED
+  conference on Languages, compilers, and tools for embedded systems}, pages
+  165--174, New York, NY, USA, 2004. ACM Press.
+
+\bibitem{XMLHttpRequest}
+Microsoft.
+\newblock {\em XMLHttpRequest Object}, 2007.
+\newblock http://\linebreak[0]msdn2.\linebreak[0]microsoft.\linebreak[0]com/\linebreak[0]en-us/\linebreak[0]library/\linebreak[0]ms535874.aspx.
+
+\bibitem{Rhino}
+mozilla.org.
+\newblock Rhino: Javascript for java.
+\newblock http://\linebreak[0]www.\linebreak[0]mozilla.\linebreak[0]org/\linebreak[0]rhino/, 2006.
+
+\bibitem{Shivers}
+Olin Shivers.
+\newblock Continuations and threads: Expressing machine concurrency directly in
+  advanced languages.
+\newblock In {\em Proceedings of the Second ACM SIGPLAN Workshop on
+  Continuations}, New York, NY, USA, Jan 1997. ACM Press.
+
+\bibitem{Prototype}
+Sam Stephenson.
+\newblock Prototype javascript library easing the development of dynamic web
+  applications.
+\newblock http://\linebreak[0]www.\linebreak[0]prototypejs.\linebreak[0]org/, 2006.
+
+\bibitem{Wand}
+Mitchell Wand.
+\newblock Continuation-based multiprocessing.
+\newblock In {\em LFP '80: Proceedings of the 1980 ACM conference on LISP and
+  functional programming}, pages 19--28, New York, NY, USA, 1980. ACM Press.
+
+\end{thebibliography}
