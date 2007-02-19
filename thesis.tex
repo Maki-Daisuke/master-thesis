@@ -1,11 +1,8 @@
-%\documentclass{ipsjpapers}
-\documentclass[draft]{ipsjpapers}
+\documentclass{ipsjpapers}
+%\documentclass[draft]{ipsjpapers}
 \usepackage{fancyvrb}
 \usepackage{graphicx}
-\usepackage{comment}
-
-\makeatletter
-
+\usepackage{subfigure}
 
 
 \begin{document}
@@ -83,36 +80,33 @@ communication delay of Ajax applications.
 
 \section{はじめに}
 
-\subsection{背景と目的}
-
-Google Maps に代表されるような Ajax アプリケーションが広く認知されるように
+Google Maps に代表される Ajax アプリケーションが広く認知されるように
 なったが，一方で Ajax アプリケーションの開発は非常に困難であることがよく知
 られている．
 その理由として第 1 に，1 つしかスレッドがない実行環境の上で高度なユーザイン
-タラクションを求められるアプリケーションを実装しなければならないという 
-JavaScript 特有の問題がある．
+タラクションを求められるアプリケーションを実装しなければならないという問題
+がある．
 第 2 の理由として，JavaScript では非同期通信をイベント駆動型でしか記述でき
 ないため，制御フローの記述が困難である点も挙げられる．
 これらはどちらも，ノンプリエンプティブなシングルスレッド環境であるという 
 JavaScript のスレッドモデルに起因している．
 
-本研究ではこの問題を解決するために，マルチスレッドプログラミングを利用する
-ことを提案し，JavaScript にマルチスレッドプログラミング環境を提供することを
-目指した．
-そして実際に，JavaScriptのマルチスレッドライブラリを実装した．
+本論文ではこの問題を解決するために，JavaScript でマルチスレッドプログラミン
+グを利用することを提案し，JavaScript にマルチスレッドプログラミング環境を提
+供するライブラリを実装した．
 このライブラリは次のような特徴を持っている．
 
 \begin{itemize}
-\item 処理系には一切手を加えておらず，JavaScript で記述されたライブラリである．
+\item JvaScriptの処理系には一切手を加えておらず，JavaScript で記述したライブラリである．
 \item 代表的な Web ブラウザ間での可搬性を有する．
 \item プリエンプティブなスレッド切り替えが可能である．
-\item オブジェクト指向 API を持つ．
+\item オブジェクト指向の API を持つ．
 \end{itemize}
 
-Ajax アプリケーションが普及した背景として，各ブラウザの互換性が高まったこと
+Ajax アプリケーションが普及した背景として，ブラウザ間の互換性が高まったこと
 で様々なブラウザの上で実行可能になったということがある．
-これを踏まえ本研究では，提案機構を実際に Ajax 開発に利用できるようにするた
-めにブラウザ間での可搬性に重点をおいて設計を行った．
+これを踏まえ，本提案機構の設計では，実際に Ajax 開発に利用できるようにする
+ためにブラウザ間での可搬性に重点をおいた．
 その結果，特定の処理系に手を入れることはせず，コード変換を用いることで既存
 の処理系で利用可能なライブラリとして実装している．
 
@@ -123,18 +117,16 @@ Ajax アプリケーションが普及した背景として，各ブラウザの互換性が高まったこと
 具体的な作業はプログラムを細かく分割してその間にコンテキストスイッチをする
 ようなコードを挿入することであるが，その際，制御フローを明示的に保存するた
 めに継続渡し形式 \cite{Appel} を，プリエンプティブなスケジューリングを実現
-するために trampolined style\cite{Trampolined} を利用している．
-こうして変換されたプログラムを実行すると，複数のスレッドの上で並行に動作し
-ているように振舞う．
+するためにトランポリン\cite{Trampolined} を利用している．
+こうして変換されたプログラムは，複数のスレッドの上で並行に動作しているよう
+に振舞う．
 また，変換されたプログラム自体が JavaScript の標準仕様 \cite{ECMA262} に準
 じたプログラムであるため，既存の JavaScript 処理系で実行可能である．
-これにより特定のブラウザに依存せず，可搬性を達成することができている．
+これにより特定のブラウザに依存しない可搬性を達成した．
 
-
-\subsection{本論文の構成}
-
-本論文ではまず，第 2 節で Ajax とその中核技術である JavaScript について簡単
-に説明しながら Ajax 開発を困難にしているその原因を明らかにする．
+本論文の構成は以下のとおり，まず第 2 節で Ajax とその中核技術である 
+JavaScript について簡単に説明しながら Ajax 開発を困難にしているその原因を明
+らかにする．
 続いて，第 3 節で提案機構であるマルチスレッドライブラリが満たすべき設計目標
 とその機能を，想定している使用法に基づきながら概説する．
 次に第 4 節でその目標をどのようにして達成するのか，提案機構の実現方法につい
@@ -147,7 +139,7 @@ Ajax アプリケーションが普及した背景として，各ブラウザの互換性が高まったこと
 
 
 
-\section{Ajax {\small --- Asynchronous JavaScript {\tt +} XML}}
+\section{JavaScript と Ajax}
 
 \subsection{JavaScript}  \label{JavaScript}
 
@@ -157,18 +149,19 @@ JavaScript は Web ページ中で動的なコンテンツを記述するために開発さ
 ECMAScript 3rd edition\cite{ECMA262} に準ずる言語を指すものとする．
 
 JavaScript では 1本のスレッドの上ですべての処理を行う．
-このスレッドは Web ブラウザのユーザインターフェイスを構築しているスレッドで，
-UI スレッドと呼ばれる．通常 JavaScript プログラムはマウスクリックなどのイベ
-ントに対応するイベントハンドラとして呼び出され，１つずつ UI スレッドの上で
-ノンプリエンプティブに実行される．
+このスレッドは Web ブラウザのユーザインタフェースを構築しているスレッドで，
+UI スレッドと呼ばれる．
+通常 JavaScript プログラムは，マウスクリックなどのイベントに対応するイベン
+トハンドラとして呼び出され，１つずつ UI スレッドの上でノンプリエンプティブ
+に実行される．
 そのため，イベントハンドラが実行されている間は他のイベントが割り込むことは
 できない．
-また，時間のかかる処理などで長時間に渡ってスクリプトが UI スレッドを占有し
-続けていると，ユーザからはブラウザ自身がフリーズしたように見えてしまう．
+また，時間のかかる処理などが長時間に渡って UI スレッドを占有し続けていると，
+ユーザからはブラウザ自身がフリーズしたように見えてしまう．
 典型的な例は次のような無限ループである．
 
 \begin{Verbatim}
-    while ( 1 ) do_stuff();
+  while ( 1 ) do_stuff();
 \end{Verbatim}
 
 \noindent
@@ -182,46 +175,43 @@ UI スレッドと呼ばれる．通常 JavaScript プログラムはマウスクリックなどのイベ
 完全に処理を終わらせることだけである．
 また，実行の再開は常にイベントハンドラが呼び出されることによって，関数の
 先頭から始まる．
-従って，入れ子になったループ文の途中で実行を中断してそこから再開したりする
-ことはできないし，関数呼び出しが深くなっている場所では UI スレッドを開放す
-ることすら容易ではない．
-
 このために，UI スレッドを適宜解放しながら実行する JavaScript プログラムを作成
 することは容易ではない．
-実際，途中で UI スレッドを解放する必要があるような処理では先に挙げたルー
-プ文や関数呼び出しのような多くの制御構文を用いることができないため，プログ
-ラマは非常に複雑な記述を強いられることになる．
+実際，途中で UI スレッドを解放する必要があるような処理ではループ文や関数呼
+び出しのような多くの制御構文を用いることができないため，プログラマは非常に
+複雑な記述を強いられることになる．
 この制御フロー記述の問題は，\ref{Ajax プログラミングの問題点} 節で詳しく述
 べる．
 
 
 \subsection{Ajax}
 
-Ajax は Asynchronous JavaScript {\tt +} XML の略語で，Ajax アプリケーションとは
-主にサーバと非同期に通信を行うような Web アプリケーションのことを指す．
+Ajax (Asynchronous JavaScript {\tt +} XML) アプリケーションとは主にサーバと
+非同期に通信を行うような Web アプリケーションのことを指す．
 
 従来の Web アプリケーションでは，サーバとの通信ができるのは，基本的にページ
 を遷移するときだけであり，ユーザによる入力の結果サーバとの通信が必要となれ
-ば，他のページへジャンプするか現在のページをリロードするなりして，ページ全
+ば，他のページへ遷移するか現在のページをリロードするなりして，ページ全
 体を読み直す必要があった．
-
-そしてこの手法では，ページを読み込んでいる間ユーザができることは，ただ待つ
-ことだけである．
+この手法では，ページを読み込んでいる間ユーザができることは，ただ待つことだ
+けである．
 そのため，頻繁に通信を必要とする種のアプリケーションではユーザ応答性が著し
 く低くならざるを得なかった．
-これに対し Ajax アプリケーションでは JavaScript から Web サーバと通信すること
-で，ページ遷移を起こすことなく新たにデータを取得したり，送信したりすること
-が可能となり，高いユーザ応答性を持つ Web アプリケーションを作成することが可能
-となった．
+
+これに対し Ajax アプリケーションでは JavaScript プログラム中から Web サーバ
+と通信する．
+このことで，ページ遷移を起こすことなく新たにデータを取得したり，送信したり
+することが可能となり，高いユーザ応答性を持つ Web アプリケーションを作成する
+ことが可能となった \cite{Ajax}．
 
 
 \subsubsection{XMLHttpRequest}
 
 JavaScript から Web サーバと通信を行うには組み込みオブジェクトである 
-XMLHttpRequest を用いる．基本的な使用法は \figref{XMLHttpRequest} のように
-なる．
+XMLHttpRequest を用いる．基本的な使用法を \figref{XMLHttpRequest} に示す．
 
 \begin{figure}[tb]
+\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
  1: var req = new XMLHttpRequest();
  2: req.open("GET", url, true);
@@ -235,6 +225,7 @@ XMLHttpRequest を用いる．基本的な使用法は \figref{XMLHttpRequest} のように
 10: };
 11: req.send(null); 
 \end{Verbatim}
+\renewcommand{\baselinestretch}{1}\selectfont
 \caption{XMLHttpRequest の使用例}
 \ecaption{Example of use of XMLHttpRequest}
 \label{XMLHttpRequest}
@@ -248,14 +239,14 @@ XMLHttpRequest を用いる．基本的な使用法は \figref{XMLHttpRequest} のように
 スを待っている間，ブラウザがフリーズしたようになってしまうからである．
 そのようなアプリケーションはユーザビリティの観点から好ましくないので，実際
 には非同期通信しか使用されない．
-これが Ajax の頭文字が Asynchronous である理由である \cite{Ajax}．
 
-次に 3 行目のように {\tt onreadystatechange} プロパティに関数を代入している
-が，これにより XMLHttpRequest オブジェクトの readystatechange イベントに対
-応するハンドラとして登録される．
+次に 3 行目で {\tt onreadystatechange} プロパティに関数を代入している．
+これにより XMLHttpRequest オブジェクトの readystatechange イベントに対応す
+るハンドラが登録される．
 このイベントは非同期通信を行っている間に，オブジェクトの状態が変わるたびに
-起こる．オブジェクトの現在の状態は {\tt readyState} プロパティで知ることが
-でき，以下のように数値が状態を表すように割り当てられている\cite{XMLHttpRequest}．
+発行される．
+オブジェクトの現在の状態は {\tt readyState} プロパティで知ることができ，そ
+の値は以下のように割り当てられている \cite{XMLHttpRequest}．
 
 \begin{tabular}{ll}
 0:  &  Uninitialized  \\
@@ -271,7 +262,7 @@ XMLHttpRequest を用いる．基本的な使用法は \figref{XMLHttpRequest} のように
 はリクエストボディが存在しないため， {\tt null} を渡している．
 この後，オブジェクトの状態が変わるたびに {\tt onreadystatechange} に設定し
 た関数が呼び出されることになる．
-上述のプログラムではオブジェクトの状態が読み込み終了 (Loaded) になるまで待
+上のプログラムではオブジェクトの状態が読み込み終了 (Loaded) になるまで待
 ち続け，読み込みが終了したらレスポンスステータスの値を確認し，正常なレスポ
 ンスであれば読み込んだ内容を，さもなければエラーを示す文字列を表示するよう
 になっている．
@@ -280,10 +271,10 @@ XMLHttpRequest を用いる．基本的な使用法は \figref{XMLHttpRequest} のように
 \subsubsection{Ajax プログラミングの問題点}
 \label{Ajax プログラミングの問題点}
 
-前節のように，Ajax アプリケーションにおける非同期通信はイベント駆動型で記述
-されている．
-これはつまり，通信の結果を得るためには一度プログラムを終了しなければならな
-いということである．
+\figref{XMLHttpRequest} に示したように，Ajax アプリケーションにおける非同期
+通信はイベント駆動型で記述されている．
+これは，通信の結果を得るためには一度プログラムを終了しなければならないとい
+うことを意味する．
 実用的なアプリケーションプログラムでは１つの仕事を完了するために何度も通信
 を行う必要があるめ，この方法では通信の前後でプログラムが分断されてしまうこ
 とになる．
@@ -295,11 +286,13 @@ XMLHttpRequest を用いる．基本的な使用法は \figref{XMLHttpRequest} のように
 なコードになってしまう．
 このコードを見ても，どのような順番でコードが実行されるのか，また何をするプ
 ログラムなのかをすぐに理解するのは難しい．
+
 実際にはまず 1 ～ 4 行目を実行して一度プログラムを終了 (UI スレッドを解放) ．
-イベント通知によって 6 行目のhandler1が実行され，また終了．
-最後に20行目の handler2 が実行される．
+イベント通知によって 6 行目の {\tt handler1} が実行され，また終了．
+最後に20行目の {\tt handler2} が実行される．
 
 \begin{figure}[tbp]
+\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
  1: var req = new XMLHttpRequest();
  2: req.open("GET", url, true);
@@ -334,6 +327,7 @@ XMLHttpRequest を用いる．基本的な使用法は \figref{XMLHttpRequest} のように
 31:   document.write("ERROR");
 32: }
 \end{Verbatim}
+\renewcommand{\baselinestretch}{1}\selectfont
 \caption{非同期通信を用いた記述}
 \ecaption{Implementation with asynchronous communication}
 \label{非同期通信を用いた記述}
@@ -347,6 +341,7 @@ XMLHttpRequest を用いる．基本的な使用法は \figref{XMLHttpRequest} のように
 のために，このように書くことは現実の Ajax 開発では許容されない．
 
 \begin{figure}[tb]
+\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
 try {
   var req = new XMLHttpRequest();
@@ -362,6 +357,7 @@ try {
     document.write(e);
 }
 \end{Verbatim}
+\renewcommand{\baselinestretch}{1}\selectfont
 \caption{同期通信を用いた記述}
 \ecaption{Implementation with synchronous communication}
 \label{同期通信を用いた記述}
@@ -372,7 +368,7 @@ try {
 例としてユーザ認証を行う手続き {\tt authenticate} を考えてみる．
 これはユーザ名とパスワードを引数に取り，正しい組み合わせであれば {\tt true}，
 そうでなければ {\tt false} を返すような関数として抽象化できると考えられよう．
-しかし，いざ認証の処理をサーバ側で行おうとすると，このインターフェイスでは
+しかし，いざ認証の処理をサーバ側で行おうとすると，このインタフェースでは
 不都合が生じる．
 認証手続きの中でサーバとの通信が必要ということは，イベント駆動型による非同
 期通信を行うということである．
@@ -380,20 +376,20 @@ try {
 必要があるので，結果を {\tt authenticate} の戻り値として返すことはできない．
 代わりに，非同期通信が終わった後に呼びださるれるべき関数を指定して，認証の
 結果はこの関数に渡されるようにしなければならない．
-従って，{\tt authenticate} のインターフェイスは次のようにしなければならない．
+従って，{\tt authenticate} のインタフェースは次のようにしなければならない．
 
 \begin{Verbatim}
-    authenticate (name, pass, callback)
+  authenticate (name, pass, callback)
 \end{Verbatim}
 
-このように，内部の実装の変更が外から見えるインターフェイスに影響を及ぼして
+このように，内部の実装の変更が外から見えるインタフェースに影響を及ぼして
 しまうということは，モジュール化の上で大きな問題である．
 
 これらの問題はどちらも，通信の前後でプログラムが分断されてしまうことによっ
 て引き起こされている．
-通信のたびにプログラムを終了する必要があるということは，ループ文，try-catch
-などの構文構造，関数呼び出しなど，JavaScript 言語で提供されている機能を用い
-て制御フローを記述することができないということである．
+通信のたびにプログラムを終了する必要があるということは，ループ文，
+{\tt try-catch} などの構文構造，関数呼び出しなど，JavaScript 言語で提供され
+ている機能を用いて制御フローを記述することができないということである．
 この制御フロー問題が，Ajax 開発の複雑化を招いている．
 これは JavaScript 上の通信がイベント駆動型であること，ひいては JavaScript 
 のスレッドモデルに原因がある．
@@ -408,36 +404,21 @@ try {
 
 \subsection{マルチスレッドプログラミング}
 
-前節で述べたように，非同期通信の記述にイベント駆動型のプログラミングを用いてい
-る限り，Ajax プログラミングの複雑さを避けて通ることは出来ない．
-これに対して本論文では，イベント駆動型プログラミングではなくマルチスレッド
-プログラミングにより非同期処理を記述する方法を提案する．
+前節で述べたように，非同期通信の記述にイベント駆動型のプログラミングを用い
+ている限り，Ajax プログラミングの複雑さを避けて通ることは出来ない．
 そもそも Ajax の複雑さは 1本しかない UI スレッドの上ですべての非同期処理を
 記述する点にその原因があった．
 サーバからのレスポンスを待っている間にも処理を進めることができるよう複数の
 スレッドがあれば，記述性とユーザ応答性の両方を損なうことなくプログラミング
 を行うことができる．
+そこで本論文では，イベント駆動型プログラミングではなくマルチスレッドプログ
+ラミングにより非同期処理を記述する方法を提案する．
 
 そのため，本研究では JavaScript にマルチスレッドプログラミング環境を提供す
 ることを目指した．
 
 
 \subsection{設計} \label{設計}
-
-マルチスレッドを提供するにあたって，基本的方針として，本提案機構を 
-JavaScript 上のライブラリとして提供することとした．
-つまり，Web ブラウザの実装に手を入れず，代表的な Web ブラウザ間での可搬性を
-維持することを目標として掲げている．
-なぜならば，本研究が対象としている Ajax が普及した背景の一つに，Web
-ブラウザ間の互換性が高まったことがあるからである．
-特定の Web ブラウザでマルチスレッドが利用可能になったとしても，実
-際に Ajax開発に活かせないのでは意味がない．
-
-ライブラリとして実現するために，基本的には UI スレッドをタイムシェアリング
-することでマルチスレッドを提供することを考える．
-機能としては，プリエンプティブなスレッド切り替えと，オブジェクト指向 API
-を提供することを目指した．
-\tabref{公開メソッド一覧} に公開されているメソッドの一覧を示した．
 
 \begin{table*}[t]
 \begin{center}
@@ -473,6 +454,27 @@ JavaScript 上のライブラリとして提供することとした．
 \end{center}
 \end{table*}
 
+マルチスレッドを提供するにあたっての基本的方針として，本提案機構を 
+JavaScript 上のライブラリとして提供することとした．
+つまり，Web ブラウザの実装に手を入れず，代表的な Web ブラウザ間での可搬性を
+維持することを目標として掲げている．
+なぜならば，本研究が対象としている Ajax が普及した背景の一つに，Web
+ブラウザ間の互換性が高まったことがあるからである．
+特定の Web ブラウザでマルチスレッドが利用可能になったとしても，実
+際に Ajax開発に活かせないのでは意味がない．
+
+ライブラリとして実現するために，基本的には UI スレッドをタイムシェアリング
+することでマルチスレッドを提供することを考える．
+機能としては，プリエンプティブなスレッド切り替えと，オブジェクト指向 API
+を提供することを目指した．
+提供する API の一覧を \tabref{公開メソッド一覧} に示す．
+また，\ref{実現方法} 節で詳しく述べるが，本提案機構はマルチスレッドを実現す
+るためにコード変換を用いる．
+JavaScript では実行時に生成したコードやサーバから非同期通信で取得したコード
+片を 組み込み関数 {\tt eval} で評価することが行われるため，これら実行時に得
+られたコードもマルチスレッドで実行できるよう，コード変換を実行時に行えるよ
+うに設計を行った．
+
 以下に実際に提案ライブラリを用いて記述したプログラムを見ながら， API と提供し
 ている機能について簡単に述べる．
 例として \figref{提案ライブラリを用いた記述例} のようなプログラムを用いる．
@@ -482,6 +484,7 @@ JavaScript 上のライブラリとして提供することとした．
 ために，ステータスバーに簡単なアニメーションを表示する．
 
 \begin{figure}[tb]
+\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
  1: function load (url) {
  2:   var th = Thread.create(nowLoading);
@@ -506,14 +509,15 @@ JavaScript 上のライブラリとして提供することとした．
 21:
 22: Thread.create(load, "http://...");
 \end{Verbatim}
+\renewcommand{\baselinestretch}{1}\selectfont
 \caption{提案ライブラリを用いた記述例}
 \ecaption{Example of use of the proposed system}
 \label{提案ライブラリを用いた記述例}
 \end{figure}
 
 このプログラムではまず，2 つの関数を定義している．
-1 つめの {\tt load} がサーバからデータを取得して表示する関数，もう一
-方の {\tt nowLoading} がアニメーションを表示する関数で，それぞれが別々のス
+1 つめの {\tt load} はサーバからデータを取得して表示する関数，もう一
+方の {\tt nowLoading} はアニメーションを表示する関数で，それぞれが別々のス
 レッドの上で実行される．
 
 22 行目が，関数 {\tt load} を別のスレッドで実行するように呼び出して
@@ -525,7 +529,7 @@ JavaScript 上のライブラリとして提供することとした．
  を別スレッドで呼び出している (2 行目)．
 これで {\tt load} と {\tt nowLoading} が並行に動作するようになる．
 
-{\tt Thread.create} の戻り値は新しく作成されたスレッドを表す Thread オブジ
+{\tt Thread.create} の戻り値は新しく作成されたスレッドを表す スレッドオブジ
 ェクトで，以降このスレッドに対する操作はこのオブジェクトを通じて行う．
 例えば，任意のスレッドの上に例外を発生させるメソッド {\tt notify} がある．
 例外は発生したスレッドで捕捉し処理することもできるが，捕捉されなかった場
@@ -533,7 +537,7 @@ JavaScript 上のライブラリとして提供することとした．
 9 行目で使用されている {\tt kill} メソッドは，次のコードの省略形である．
 
 \begin{Verbatim}
-    th.notify(new Thread.KillException());
+  th.notify(new Thread.KillException());
 \end{Verbatim}
 
 4 行目の {\tt get} によりサーバからデータを取得しているが，{\tt get} 関数か
@@ -543,8 +547,9 @@ JavaScript 上のライブラリとして提供することとした．
 そのため，ユーザ応答性を下げる心配はない．
 また，通信中に発生した例外 (通信エラーなど) は 6 行目の catch 節で捕捉され
 るようになっている．
-このように構文構造を用いて制御フローが記述できるため，
-\ref{Ajax プログラミングの問題点} 節で挙げた複雑さを緩和することができている．
+このように JavaScript が提供する基本的な構文構造を用いて制御フローが記述で
+きるため，\ref{Ajax プログラミングの問題点} 節で挙げた複雑さを緩和すること
+ができている．
 
 関数 {\tt nowLoading} の内容は，基本的に while 文による無限ループで，その中
 でアニメーションを描画している．
@@ -564,12 +569,12 @@ notify} メソッドにより例外を発生させることで終了させられることを期待してい
 により実行が再開されることはなく，もっぱら例外が発生するのを待つのみである．
 従ってこれは，次のような使用法を想定している．
 
-\begin{Verbatim}[frame=single]
-try {
-  Thread.stop();
-} catch (e) {
-  ここから実行が再開される
-}
+\begin{Verbatim}
+  try {
+    Thread.stop();
+  } catch (e) {
+    ここから実行が再開される
+  }
 \end{Verbatim}
 
 以上，本提案機構が提供すべき代表的な機能について説明した．
@@ -577,22 +582,23 @@ try {
 
 
 
-\section{実現方法}
+\section{実現方法} \label{実現方法}
 
 \subsection{概要と構成} \label{構成と概要}
 
 本提案手法を，時分割によって UI スレッドの上に擬似的なマルチスレッド環境を
 構築することにより実現する．
-基本的なイメージとしては，JavaScript プログラムを細切れに (たとえば 1 文ご
-とに) して 1 つ実行を進めるごとに UI スレッドを解放するというものである．
+基本的なイメージとしては，JavaScript プログラムを基本ブロック毎に細切れにし
+て 1 つ実行を進めるごとに UI スレッドを解放するというものである．
 これを実現するに当たって，関数型言語の世界で利用されてきた，継続ベースのマ
 ルチスレッディングを応用する．
 継続 \cite{Appel} とはいわば「残りの計算」を表す関数で，プログラムのある時
 点で，そこから後に実行されるべき処理を関数の形で抽象化したものである．非常
-に簡単な例を示すと， \figref{書き換え前} のプログラムはその意味を変えずに
-\figref{書き換え後} のように書き換えることができる．
+に簡単な例を示すと， \figref{書き換え}(a) のプログラムはその意味を変えずに
+\figref{書き換え}(b) のように書き換えることができる．
 
 \begin{figure}[tb]
+\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
 function f ( ) {
   var c = getc();
@@ -600,12 +606,12 @@ function f ( ) {
   document.write(c, "\n");
 }
 \end{Verbatim}
-\caption{　}
-\ecaption{　}
-\label{書き換え前}
-\end{figure}
-
-\begin{figure}[tb]
+\renewcommand{\baselinestretch}{1}\selectfont
+\begin{center}\footnotesize
+(a) 元のプログラム
+\end{center}
+\vspace{0.5em}
+\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
 function f ( ) {
   var c = getc();
@@ -615,12 +621,16 @@ function f ( ) {
   rest();
 }
 \end{Verbatim}
-\caption{\figref{書き換え前}を書き換えた結果}
-\ecaption{Result of rewriting Fig. \ref{書き換え前}}
-\label{書き換え後}
+\renewcommand{\baselinestretch}{1}\selectfont
+\begin{center}\footnotesize
+(b) 書き換えた結果
+\end{center}
+\caption{継続を用いた書き換え}
+\ecaption{Rewriting with continuation}
+\label{書き換え}
 \end{figure}
 
-\figref{書き換え前} のプログラムの (*) の時点における継続は，書き換え後の関
+\figref{書き換え}(a) のプログラムの (*) の時点における継続は，書き換え後の関
 数 {\tt rest} に相当する．
 ここで (*) の時点で実行を中断し，後で再開したいとしよう．
 すると，{\tt rest} を保存しておいて，再開したいときにそれを呼び出せばよいこ
@@ -645,14 +655,31 @@ function f ( ) {
 \label{コード変換イメージ}
 \end{figure}
 
+\begin{figure}[tb]
+\begin{center}
+\includegraphics[scale=0.25]{system-overview.eps}
+\end{center}
+\caption{提案機構概観}
+\ecaption{System overview}
+\label{提案機構概観}
+\end{figure}
+
 コード変換器は通常の JavaScript プログラムを複数の関数に分割し，少し処理を
 進めては継続を返すという形に書き換える．
-言い換えれば，\figref{コード変換イメージ} のようにプログラムを細切れにして，
-その間に現在のコンテキストを返すようなコードを挿入するのである．
-スケジューラは，このように細切れになった関数を呼び出し，返されたコンテキス
-トを保存して，適切なタイミングでコンテキストを復帰させる役目を負う．
-裏を返せば，コード変換器はプログラムをその意味を変えずに，スケジューラが期
-待しているような形へと変形させるのである．
+言い換えれば，\figref{コード変換イメージ} のようにプログラムを細切れにして
+そのそれぞれを関数とし，関数の最後 (すなわち，細切れに切った境目) に次に実
+行する関数 (実際は \ref{スケジューラ} 節で述べるトリプレット) を返すような
+コードを挿入するのである．
+こうして細切れにされた関数はスケジューラによって呼び出される．
+スケジューラは細切れになった関数を呼び出し，返された関数をあとで呼び出すよ
+うなイベントハンドラを登録して，UI スレッドを解放する．
+そしてイベントの通知によって関数を呼び出すと，再び返された関数を呼び出すよ
+うなイベントハンドラを登録して，UI スレッドを解放するということを繰り返す．
+こうすることで，上で述べたような 1 つ実行を進めるごとに UI スレッドを解放す
+るということが実現される．
+コード変換器はプログラムをその意味を変えずに，スケジューラが期待しているよ
+うな形へと変形させるのである．
+提案機構全体は，\figref{提案機構概観} に示したような構成となっている．
 
 
 \subsection{スケジューラ}  \label{スケジューラ}
@@ -662,52 +689,54 @@ function f ( ) {
 出来ない．
 この他に，{\tt sleep} メソッドのようにスレッドの中断を通知する手段，また，
 次の継続を呼び出す際に引数として渡す値が必要である．
-このため，継続の戻り値として常に次のような 3 つのプロパティを持つオブジェク
+このため，関数の戻り値として常に次のような 3 つのプロパティを持つオブジェク
 トを返すこととする．
 
-\begin{Verbatim}[frame=single,commandchars=\\\[\]]
-{
-  continuation: 継続,
-  timeout     : 再開までの待ち時間,
-  ret_val     : 継続の実引数
-}
+\begin{Verbatim}
+  {
+    continuation: 継続,
+    timeout     : 再開までの待ち時間,
+    ret_val     : 継続の実引数
+  }
 \end{Verbatim}
 
 \noindent
-3 つのプロパティを持つので，以降このオブジェクトをトリプレットと呼ぶことと
-する．
-{\tt timeout} プロパティには中断する時間をミリ秒単位で指定するが，実行を中
-断する必要がない場合には undefined 値を設定することとする．
-また，{\tt stop} メソッドのように時間により再開されることがない場合には，負
-数でそれを表す．
+3 つのプロパティを持つので，以降このオブジェクトをトリプレットと呼ぶ．
+{\tt timeout} プロパティには中断する時間をミリ秒単位で指定するが，{\tt stop}
+メソッドのように時間により再開されることがない場合には，負数でそれを表す．
+また，1 つ実行を進めるたびにイベントハンドラを登録し UI スレッドを解放して
+いると，オーバヘッドが非常に大きくなり現実的でない．
+そのためタイムスライスという一定の時間を導入し，スレッドを切り替える必要が
+ない場合にその時間内であれば，UI スレッドを解放せずに実行を続けることとした．
+スレッドを切り替える必要がないことは，{\tt timeout} プロパティに undefined
+値を設定することで示される．
 
 一方で，JavaScript における「残りの計算」を表現するにも関数だけでは足りない
 点がある．これは次のふたつである．
 
 \begin{itemize}
-\item thisの値
+\item {\tt this}の値
 \item 例外ハンドラ
 \end{itemize}
 
 \noindent
-JavaScript はオブジェクト指向言語であるため関数 (メソッド) のコードを実行
-中には {\tt this} 値が定まるが，これは関数を呼び出すごとに決定される．
+JavaScript での関数 (メソッド) のコード実行中の {\tt this} 値は，関数を呼び
+出すごとに決定される．
 そのため継続を表す関数を呼び出す際に {\tt this} が参照する値を覚えておかね
 ばならない．
 また，通常の継続とは別に例外発生時の継続を記憶しておく必要がある．
-\ref{設計} 節で述べたように，{\tt notify} メソッドを用いることで，スレッド
-の外部から例外を発生させることができるようにすることを設計目標としている．
-そのため，何らかの形で外からアクセスできるよう，クロージャの外に出しておか
-なければならない．
-従って，JavaScript における継続は次のようなプロパティを持つオブジェクトとし
-て表現される．
+それは \ref{設計} 節で述べたように，{\tt notify} メソッドを用いることで，ス
+レッドの外部から例外を発生させることができるため，何らかの形で外からアクセ
+スできるよう，関数の外に出しておかなければならないためである．
+従って，JavaScript における継続は，次のようなプロパティを持つオブジェクトと
+して表現される．
 
-\begin{Verbatim}[frame=single]
-{
-  procedure: 残りの計算を表す関数,
-  this_val : 関数の中でのthis値,
-  exception: 例外発生時の継続
-}
+\begin{Verbatim}
+  {
+    procedure: 残りの計算を表す関数,
+    this_val : 関数の中でのthis値,
+    exception: 例外発生時の継続
+  }
 \end{Verbatim}
 
 \noindent
@@ -716,27 +745,28 @@ JavaScript はオブジェクト指向言語であるため関数 (メソッド) のコードを実行
 {\tt exception} プロパティは継続，つまり上と同様のオブジェクトを指している
 ので，これはある種のリストである．
 実行時の視点から見ると，このリストによって動的スコープを持つ 
-try-catch の入れ子構造が表現されていることとなる．
+{\tt try-catch} の入れ子構造が表現されていることとなる．
 
 スケジューラの主な仕事はトリプレットで表現されるコンテキストを受け取って，
 そこに保存されている継続を繰り返し呼び出すことであるため，処理の中心となる
 のは次のようなループ文である．
 
-\begin{Verbatim}[frame=single]
-do {
-  try {
-    triplet =
+\begin{Verbatim}
+  do {
+    try {
+      triplet =
       triplet.continuation.procedure.call(
         triplet.continuation.this_val,
         triplet.ret_val
       );
-  } catch (e) {
-    例外処理
-  }
-} while ( triplet.timeout == undefined
-          && タイムスライスが残っている );
+    } catch (e) {
+      例外処理
+    }
+  } while (triplet.timeout == undefined
+           && タイムスライスが残っている);
 \end{Verbatim}
 
+\noindent
 これはトランポリン \cite{Trampolined} と呼ばれる．
 このトランポリンを抜けてもなお呼び出すべき継続が残っている場合には，コンテ
 キスト・スイッチをしなければならないということである．
@@ -745,24 +775,37 @@ do {
 問題は，あとで再度トランポリンを実行するように予約する方法である．
 コンテキスト・スイッチの際には一度，このトランポリンを実行していたイベント
 を完全に終了させ，UI スレッドを解放しなくてはならない．
-そうでなければ，いつまでもスケジューラが UI スレッドを占有してしまい，ブラ
-ウザがフリーズしたようになってしまうからである．
 そのため，単純にトランポリンをさらにループ文でくるんで，ラウンドロビンを実
 装するような方法を採ることは出来ない．
 
 提案機構では，スケジューラの実行を再開するのに JavaScript の組み込み関数で
 ある {\tt setTimeout} を用いている．
-これは指定した時間の後にイベントを発生させるようタイマを設定する関数であ
-る．タイマイベントはユーザからのインタラクション無しにイベントを発生させ
-ることができるため，今回の用途に適している．
-{\tt setTimeout} を用いてもちろん複数のタイマを設定することができる．
-設定されたタイマは，タイムアウトした順に適宜 UI スレッドにイベントハンド
-ラを割り付けるので，暗黙的にスケジューリングを行っている．
-そのため現在のスケジューラ実装では，それぞれのスレッドに 1 つずつ対応するよ
-うタイマを予約することで，実際のスケジューリング処理はこの {\tt setTimeout}
-関数の内部処理にすべて任せてしまっている．
+これは指定した時間の後にイベントを発生させるようタイマを設定する関数であり，
+ユーザからのインタラクション無しにイベントを発生させることができるため，今
+回の用途に適している．
+{\tt setTimeout} を用いて複数のタイマを設定することができる．
+設定されたタイマは，タイムアウトした順にイベントを発生させ，その結果 UI ス
+レッドに，対応するイベントハンドラが割り付けられるので，暗黙的にスケジュー
+リングを行っていることに相当する．
+そのため次のコードのように，各スレッドに 1 つずつ対応するようタイマを予約す
+ることで，実際のスケジューリング処理はこの {\tt setTimeout} 関数の内部処理
+にすべて任せている．
+
+\begin{Verbatim}
+  function standBy ( t ) {
+    var self = this;
+    this.timerID = setTimeout(
+      function(){ self.doNext(); },
+      t
+    );
+  }
+\end{Verbatim}
+
+\noindent
+ここで使用されている {\tt doNext} は，トランポリンを実装しているメソッドで
+ある.
 従って現在の実装におけるスレッドの実体は，コンテキストを保存しているトリプ
-レットと対応するタイマの組みである．
+レットと対応するタイマの組である．
 タイマがタイムアウトイベントを通知すると，イベントハンドラでは対応するトリ
 プレットを用いてトランポリンのループを開始する．
 また，タイムアウトの前に {\tt notify} メソッドで例外が発生した場合には，タ
@@ -774,48 +817,40 @@ do {
 また，処理系のイベント処理を利用するので，スレッド実行中にユーザのインタラ
 クションにより起こされたマウスイベントやキーイベントの割り当ても，同じ枠組
 みの中でスケジューリングすることができるという利点がある．
-
-このような実装は，簡潔さと処理系の機能を利用するという点では良い案だと思わ
-れるが，今後スレッドに優先順位をつけるなどより細かいスケジューリングが必要
-になれば変更せざるを得ないであろう．
+このような実装は，簡潔さと処理系の機能を利用できるという利点があるが，今後
+スレッドに優先順位をつけるなどより細かいスケジューリングが必要になれば再検
+討が必要であろう．
 
 繰り返し継続を呼び出すうちに，いつかスレッドの仕事がすべて終了する時が来る．
 これは NoContinuationException の発生によって通知される．
 従って，それ以上計算すべきことが残っていないような状況では，継続オブジェ
 クトの {\tt procedure} プロパティには次のような関数が設定されている．
 
-\begin{Verbatim}[frame=single]
-function (r) {
-  throw new NoContinuationException(r);
-}
+\begin{Verbatim}
+  function (r) {
+    throw new NoContinuationException(r);
+  }
 \end{Verbatim}
 
-こうして投げられた例外を上述のトランポリンの catch 節が捕捉することで，その
-スレッドの仕事は完了する．
+こうして投げられた例外をトランポリンの catch 節が捕捉することで，そのスレッ
+ドの仕事は完了する．
 
 
 \subsection{コード変換器}
 
 コード変換器は JavaScript プログラムのソースを入力とし，スケジューラの期待
-するような形のプログラムのソースを出力するプログラムである．
-本提案機構はコード変換器を含むすべての機能を JavaScript 上のライブラリとし
-て実現している．つまり，コード変換も実行時に行う．
-しかし一般には，実行中のプログラムが自分自身のソースコードを得ることは不可
-能である．従って，プログラムが自分自身をコード変換し，マルチスレッド化する
-ことも不可能である．
-提案機構はこれを，JavaScript の特殊な仕様を利用することで実現している．
+するような形のプログラムのソースを出力するプログラムであるが，\ref{設計} 節
+で述べたようにこのコード変換を実行時に行えるようにする必要がある．
 JavaScript において関数は Function オブジェクトとして表現されるが，あらゆる
 オブジェクトがそうであるように Function オブジェクトもまた文字列化，つまり
 {\tt toString} メソッドを実装している．
-そして，Function オブジェクトの {\tt toString} メソッドのデフォルトの実装は，
-その関数を実装しているコードを返すように標準仕様 \cite{ECMA262} で定められ
-ている．
+Function オブジェクトの {\tt toString} メソッドのデフォルトの実装は，その関
+数を実装しているコードを返すように標準仕様 \cite{ECMA262} で定められている．
 そのため実行時の JavaScript プログラムは，自分自身のソースコードを関数単位
 で文字列として手に入れることができる．
 これを利用し，コード変換は関数を単位として行う．
-そして変換した結果のソースコードを組み込み関数 {\tt eval} で評価することで，
-スケジューラが期待するような動作をする関数へと実行時にコンパイルし直すこと
-ができるのである．
+そして変換した結果のソースコードを {\tt eval} で評価することで，スケジュー
+ラが期待するような動作をする関数を実行時に得ることができる．
 
 変換された関数は，スケジューラの期待に沿って現在のコンテキストとしてトリプ
 レットを返さなければならない．そのため，呼び出す際には継続を渡す必要がある．
@@ -833,13 +868,14 @@ JavaScript において関数は Function オブジェクトとして表現されるが，あらゆる
 ができない．
 この制約の中で変数名の衝突を避けるために，コード変換の過程で新たに現れる変
 数には，変数名の先頭に「{\tt \$}」を付すこととする．
-\footnote{JavaScript では変数名に「{\tt \$}」を使用することができる．ただし標準仕
-様 \cite{ECMA262} では，これは機械的に生成される変数にのみ使用されるべきと
-している．今回の使用法はこの仕様に合っている．}
+\footnote{JavaScript では変数名に「{\tt \$}」を使用することができる．
+ただし標準仕様 \cite{ECMA262} では，これは機械的に生成される変数にのみ使用
+されるべきとしている．}
 このような命名法による衝突の回避策は，入力として与えられるプログラムによっ
 ては完全な解法とはならないが，現実的には十分に許容されると考えられる．
 
-もうひとつの特有の問題として，Arguments オブジェクトの存在がある．
+もうひとつの JavaScript 特有の問題として，Arguments オブジェクトの存在があ
+る．
 これは関数呼び出しの際に生成されるオブジェクトで，実引数の数や値などを保持
 している配列のようなオブジェクトである．
 これは呼ばれた関数の中では {\tt arguments} 変数を通して参照でき，可変長引数
@@ -847,38 +883,38 @@ JavaScript において関数は Function オブジェクトとして表現されるが，あらゆる
 しかし上で述べたように，変換後の関数は引数の渡し方が変わってしまうため，変
 換前の関数と整合性が取れるように {\tt arguments} の値を整える必要がある．
 また，Arguments オブジェクトの特殊な性質として，この配列要素に代入を行うと
-対応する引数変数の値も更新されることがある．
-例えば，次のコードを実行すると，「overwritten」と表示される．
+対応する仮引数の値も更新されることがある．
+例えば，次のコードを実行すると，「{\tt overwritten}」と表示される．
 
-\begin{Verbatim}[frame=single]
-function f (x) {
-  arguments[0] = "overwritten";
-  document.write(x);
-}
-f("argument");
+\begin{Verbatim}
+  function f (x) {
+    arguments[0] = "overwritten";
+    document.write(x);
+  }
+  f("argument");
 \end{Verbatim}
 
 このように，JavaScript の上で変数とオブジェクトのプロパティとの間に特殊な関
 係が存在するのは，Arguments オブジェクトだけである．
-また，Arguments オブジェクトを作成できるのは関数呼び出しの時だけであるので，
-変換後の関数の中でもう一度関数適用することで，この特殊な関係を作り上げる必
-要がある．
+また，Arguments オブジェクトを作成できるのは関数呼び出しの時だけなので，変
+換後の関数の中でもう一度関数適用することで，この特殊な関係を作り上げる必要
+がある．
 
 従って，変換後の関数は次のような形を取ることとなる．
 
-\begin{Verbatim}[frame=single]
-function (
-  $this_val,     // this値
-  $args,         // 引数配列
-  $continuation  // 継続オブジェクト
-) {
-  return function ( 仮引数リスト ) {
-    $args = arguments;
-    継続オブジェクトの定義
-    ・・・
-    return トリプレット;
-  }.apply($this_val, $args);
-}
+\begin{Verbatim}
+  function (
+    $this,  // this値
+    $args,  // 引数配列
+    $cont   // 継続オブジェクト
+  ) {
+    return function ( 仮引数リスト ) {
+      $args = arguments;
+      継続オブジェクトの定義
+      ・・・
+      return トリプレット;
+    }.apply($this, $args);
+  }
 \end{Verbatim}
 
 \noindent
@@ -888,12 +924,12 @@ function (
 arguments} 変数の値を適切に復帰させるため，{\tt procedure} プロパティが指す
 関数は，基本的には次のような形を取ることになる．
 
-\begin{Verbatim}[frame=single]
-function ($ret_val) {
-  arguments = $args;
-  この継続で進める処理
-  return トリプレット;
-}
+\begin{Verbatim}
+  function ($ret_val) {
+    arguments = $args;
+    この継続で進める処理
+    return トリプレット;
+  }
 \end{Verbatim}
 
 トリプレットの {\tt continuation} プロパティは次に実行するべき処理，つまり
@@ -905,8 +941,13 @@ function ($ret_val) {
 んどそのまま対応する．
 ただし，継続が必ずトリプレットを返すように注意しなければならない．
 
-例として次の関数をコード変換してみよう．
+\begin{figure*}[tp]
+\begin{center}
+\begin{tabular}{cc}
 
+\begin{minipage}{.4\textwidth}
+\begin{center}
+\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
 function fib (n) {
   var x, y, z;
@@ -920,9 +961,11 @@ function fib (n) {
   return x;
 }
 \end{Verbatim}
+\renewcommand{\baselinestretch}{1}\selectfont
+{\footnotesize (a) 元のプログラム}
+\vspace{3.5em}
 
-まずは goto とラベルを用いた形に書き換える．
-
+\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
 function fib ( n ) {
     var x, y, z;
@@ -939,16 +982,18 @@ function fib ( n ) {
     return x;
 }
 \end{Verbatim}
+\renewcommand{\baselinestretch}{1}\selectfont
+{\footnotesize (b) goto ラベルを用いた形に書き換えた結果}
+\end{center}
+\end{minipage}
 
-そして，基本ブロックを継続の手続きに，goto 文をトリプレットを返すように書き
-換えて，上で定めた変換後の関数の型にあてはめると最終的に次のようになる．
+\hspace{0.5em}
 
+\begin{minipage}{.5\textwidth}
+\begin{center}
+\renewcommand{\baselinestretch}{0.7}\selectfont
 \begin{Verbatim}[frame=single]
-function fib (
-  $this_val,
-  $args,
-  $continuation
-) {
+function fib ($this, $args, $cont) {
   return function (n) {
     $args = arguments;
     var x, y, z;
@@ -956,11 +1001,9 @@ function fib (
       procedure: function ($ret_val) {
         arguments = $args;
         x = y = 1;
-        return {
-          continuation: $LABEL1,
-          timeout     : undefined,
-          ret_val     : undefined
-        };
+        return {continuation:$LABEL1,
+                timeout     :undefined,
+                ret_val     :undefined};
       },
       this_val : this,
       exception: $continuatin.exception
@@ -969,20 +1012,16 @@ function fib (
       procedure: function ($ret_val) {
         arguments = $args;
         if ( !(n != 0) )
-          return {
-            continuation: $LABEL2,
-            timeout     : undefined,
-            ret_val     : undefined
-          };
+          return {continuation:$LABEL2,
+                  timeout     :undefined,
+                  ret_val     :undefined};
         z = x + y;
         y = x;
         x = z;
         n--;
-        return {
-          continuation: $LABEL1,
-          timeout     : undefined,
-          ret_val     : undefined
-        };
+        return {continuation: $LABEL1,
+                timeout     : undefined,
+                ret_val     : undefined};
       },
       this_val : this,
       exception: $continuatin.exception
@@ -990,19 +1029,38 @@ function fib (
     var $LABEL2 = {
       procedure: function ($ret_val) {
         arguments = $args;
-        return {
-          continuation: $continuation,
-          timeout     : undefined,
-          ret_val     : x
-        };
+        return {continuation:$cont,
+                timeout     :undefined,
+                ret_val     :x        };
       },
       this_val : this,
       exception: $continuatin.exception
     };
     return $LABEL0;
-  }.apply($this_val, $args);
+  }.apply($this, $args);
 }
 \end{Verbatim}
+\renewcommand{\baselinestretch}{1}\selectfont
+{\footnotesize (c) コード変換の最終結果}
+\end{center}
+\end{minipage}
+
+\end{tabular}
+
+\caption{コード変換の例}
+\ecaption{Example of code conversion}
+\label{コード変換の例}
+\end{center}
+\end{figure*}
+
+\figref{コード変換の例}にコード変換の例を示す．
+まずは \figref{コード変換の例}(a) のプログラムを goto とラベルを用いた形に
+書き換える．
+その結果が \figref{コード変換の例}(b) である．
+そして，基本ブロックを継続の手続きに，goto 文をトリプレットを返すように書き
+換えて，上で定めた変換後の関数の型にあてはめると最終的に
+\figref{コード変換の例}(c) のようになる．
+
 
 ここで，基本ブロック {\tt \$LABEL0} の書き換えで，書き換え後にはトリプレッ
 トを返すように goto に相当するコードを補足していることに注意されたい．
@@ -1010,44 +1068,42 @@ function fib (
 リプレットの {\tt ret\_val} プロパティを用いて次の継続へ引数として渡している．
 それ以外はこれまでに述べてきた置き換えを忠実に行っただけである．
 
-関数呼び出しの変換は少しばかり複雑である．
+関数呼び出しの変換は少し複雑である．
 まず，コード変換された関数からは同じくコード変換された関数だけでなく，コー
 ド変換されていない関数も呼び出せるようにしなければならない．
-処理系によって提供されている組み込み関数はコード変換にかけることができない
-が，組み込み関数が使えないようでは実用的なプログラムは書けないからである．
-従って，コード変換されている場合とそうでない場合の 2 通りについて対処しなけ
-ればならない．
+コード変換されていない関数は，主として処理系によって提供されている組み込み
+関数である．
 たとえば，次のコード片: 
 
-\begin{Verbatim}[frame=single]
-r = o.m(x, y);
+\begin{Verbatim}
+  r = o.m(x, y);
 \end{Verbatim}
 
 \noindent
 は，以下のように変換される．
 
-\begin{Verbatim}[frame=single]
-var $LABELa = {
-  procedure: function ($ret_val) {
+\begin{Verbatim}
+  var $LABELa = {
+    procedure: function ($ret_val) {
+      ・・・
+      if (o.m がコード変換済みの関数である) {
+        return o.m(o, [x, y], $LABELb);
+      } else {
+        return { continuation: $LABELb,
+                 timeout     : undefined,
+                 ret_val     : o.m(x, y) };
+      }
+    },
     ・・・
-    if (o.m がコード変換済みの関数である) {
-      return o.m(o, [x, y], $LABELb);
-    } else {
-      return { continuation: $LABELb,
-               timeout     : undefined,
-               ret_val     : o.m(x, y) };
-    }
-  },
-  ・・・
-};
-var $LABELb = {
-  procedure: function ($ret_val) {
-    arguments = $args;
-    r = $ret_val;
+  };
+  var $LABELb = {
+    procedure: function ($ret_val) {
+      arguments = $args;
+      r = $ret_val;
+      ・・・
+    },
     ・・・
-  },
-  ・・・
-};
+  };
 \end{Verbatim}
 
 \noindent
@@ -1070,41 +1126,39 @@ var $LABELb = {
 
 まず定性的評価として実際に簡単な Ajax アプリケーションを実装し，提案機構の
 記述性について評価を行った．
-次に，提案機構を用いることで生じるオーバヘッドについて，定性的評価を行って
-いる．
+次に，提案機構を用いることで生じるオーバヘッドについて，定性的評価を行う．
 
 
 \subsection{定性的評価} \label{定性的評価}
 
-従来手法との記述性を比較するため，具体的なアプリケーションとしてツリー掲示
-板を Ajax アプリケーションとして 2 種類実装して評価を行った．
-1 つは提案機構のプロトタイプを用いたもの，もう 1 つは 
+\begin{figure}[tb]
+\begin{center}
+\includegraphics[scale=0.40]{screenshot_bbs.eps}
+\end{center}
+\caption{ツリー掲示板実行画面}
+\ecaption{Tree BBS's execution screen}
+\label{ツリー掲示板実行画面}
+\end{figure}
+
+従来手法との記述性を比較するため，具体的なアプリケーションとして \figref{ツ
+リー掲示板実行画面} のようなツリー掲示板を Ajax アプリケーションとして 2 種
+類実装して評価を行った．
+1 つは提案機構のプロトタイプを用いたもの，もう 1 つは
 Prototype\cite{Prototype} を用いて実装したものである．
-Prototype は Ajax 用のライブラリとして広く普及している代表的なものであり，
-非同期通信だけでなく GUI 操作用のライブラリなど多数のライブラリの集合である．
+Prototype は Ajax 用の代表的ライブラリとして広く普及しており，非同期通信だ
+けでなく GUI 操作用のライブラリなど多数のライブラリの集合である．
 Prototype の非同期通信ライブラリは XMLHttpRequest のラッパーとして構築され
-ており，そのためにイベント駆動型のインターフェイスとなっている．
-そのため，\ref{Ajax プログラミングの問題点} 節で述べた問題を抱えていると考
-えられる．
+ており，イベント駆動型のインタフェースとなっている．
+そのため，\ref{Ajax プログラミングの問題点} 節で述べた問題を抱えている．
 
 ツリー掲示板は，記事のデータを最初にすべて読み込むのではなく，子ノードの記
 事を表示するよう指示を受けてから非同期通信によってデータを取得するよう，要
-求駆動で動作するようになっている．
-また要求がなくても，バックグラウンドで非同期通信を行い，データを先読みする
-設計になっている．
-
-先読み処理を行う手続き {\tt backgroundLoad} の実際の記述は，それぞれ
-\figref{提案機構を用いた記述}，\figref{Prototypeを用いた記述} のようになっている．
-まずは \figref{提案機構を用いた記述} の提案機構を用いたプログラムから説明する．
-{\tt backgroundLoad} は読み込みたい記事の ID を配列で受け取り，それぞれに対
-して {\tt getArticle} を適用する．
-実際の通信処理は {\tt getArticle} の中で行われる．
-そして記事のデータを取得したら，その子ノード記事に対して {\tt backgroundLoad}
-を再帰的に適用していく．
-ツリー掲示板なので，再帰的にノードを辿ることでツリー全体を深さ優先で順に読
-み込むことができる．
+求駆動で動作する．
+また要求がなくても，バックグラウンドで非同期通信を行い，データの先読みを行
+う．
 
 \begin{figure}[tbp]
+\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
 function getArticle (id) {
   if (article[id]) {
@@ -1126,29 +1180,14 @@ function backgroundLoad (ids) {
   }
 }
 \end{Verbatim}
+\renewcommand{\baselinestretch}{1}\selectfont
 \caption{提案機構を用いた記述}
 \ecaption{Implementation with the proposed system}
 \label{提案機構を用いた記述}
 \end{figure}
 
-一方で，Prototype を用いた場合の記述は \figref{Prototypeを用いた記述} のようになる．
-本質的には提案機構を用いているものとまったく同じことをしているのだが，こち
-らでは {\tt backgroundLoad} での配列に対する繰り返しが把握しづらくらってい
-る．
-実装では関数 {\tt loop} を間接再帰呼び出しすることでループを作り出している
-が，これは制御構文を用いずに制御フローをハンドコーディングしているのと同義
-であり，可読性・保守性の面で難がある．
-これは通信処理を行っている関数 {\tt getArticle} が，イベント駆動型のインター
-フェイスであることに起因している．
-また，この手法では，通信の中でエラーが発生した場合にそれを呼び出し側に通知
-して例外処理させるのが困難である．
-対して提案機構を用いた実装では，発生した例外は {\tt backgroundLoad} の呼び
-出し側へと通常通り通知される．
-このように，Prototype を用いた実装では \ref{Ajax プログラミングの問題点} 節であ
-げた問題が浮き彫りになっていることがわかる．
-
-
 \begin{figure}[tbp]
+\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
 function getArticle (id, cont) {
  if (article[id]) {
@@ -1180,36 +1219,65 @@ function backgroundLoad (ids, cont) {
  loop();
 }
 \end{Verbatim}
-\caption{Prototypeを用いた記述}
+\renewcommand{\baselinestretch}{1}\selectfont
+\caption{Prototype を用いた記述}
 \ecaption{Implementation with Prototype}
-\label{Prototypeを用いた記述}
+\label{Prototype を用いた記述}
 \end{figure}
 
+先読み処理を行う手続き {\tt backgroundLoad} の実際の記述は，
+\figref{提案機構を用いた記述}，\figref{Prototype を用いた記述} のようになっ
+ている．
+まずは \figref{提案機構を用いた記述} の提案機構を用いたプログラムから説明する．
+{\tt backgroundLoad} は読み込みたい記事の ID を配列で受け取り，それぞれに対
+して {\tt getArticle} を適用する．
+実際の通信処理はこの {\tt getArticle} の中で行われる．
+{\tt backgroundLoad} では，記事のデータを取得したら，その子ノード記事に対し
+て {\tt backgroundLoad} を再帰的に適用していく．
+ツリー掲示板なので，再帰的にノードを辿ることでツリー全体を深さ優先で順に読
+み込むことができる．
+
+一方で，Prototype を用いた場合の記述は \figref{Prototype を用いた記述} のよ
+うになる．
+本質的には提案機構を用いているものと同じことをしているのだが，こちらでは {\tt
+backgroundLoad} での配列に対する繰り返しが把握しづらくらっている．
+実装では関数 {\tt loop} を間接再帰呼び出しすることでループを作り出している
+が，これは制御構文を用いずに制御フローをハンドコーディングしていることに相
+当し，可読性・保守性の面で難がある．
+これは通信処理を行っている関数 {\tt getArticle} が，イベント駆動型のインター
+フェイスであることに起因している．
+また，この手法では，通信の中でエラーが発生した場合にそれを呼び出し側に通知
+して例外処理させるのが困難である．
+対して提案機構を用いた実装では，発生した例外は {\tt backgroundLoad} の呼び
+出し側へと通常通り通知される．
+このように，Prototype を用いた実装では \ref{Ajax プログラミングの問題点} 節であ
+げた問題が浮き彫りになっていることがわかる．
+
 次に提案機構の効果を定量的に示す．
-サンプルアプリケーションの 2 種類の実装それぞれについて，コードの行数と定義
-している関数の数を \tabref{プログラム行数と関数定義数の比較} に示した．
+ツリー掲示板の 2 種類の実装それぞれについて，コードの行数と定義している関数
+の数を \tabref{プログラム行数と関数定義数の比較} に示した
+\footnote{ただし，GUI のためのコードは両者共通であるため，表の値
+から除外してある．}．
 これまでに述べたように，イベント駆動型の Ajax プログラムでは各イベントハン
 ドラが関数として定義され，また関数を渡し合うことで制御フローを記述している．
-そのため，関数の総数によってプログラムがどれくらい複雑になっているか
-がおおよそ推測できる．
-\footnote{ただし，GUI のためのコードは両者共通であるため，表の値
-から除外してある．}
+そのため，関数の総数がプログラムの複雑度の目安となる．
 
 \begin{table}[tb]
+	\caption{プログラム行数と関数定義数の比較}
+	\ecaption{Comparison of lines and functioins of code}
+	\label{プログラム行数と関数定義数の比較}
 	\begin{center}
 		\begin{tabular}{|l||c|c|}
 		\hline
-		           &  Lines of code  &  Definitions of functions  \\
+		                            &  コード行数     &  関数の数  \\
 		\hline
 		\hline
-		Prototype  &  156            &  27                        \\
+		Prototype の利用            &  156            &  27        \\
 		\hline
-		Thread     &  137            &  15                        \\
+		提案機構の利用 (変換前)     &  137            &  15        \\
 		\hline
 		\end{tabular}
 	\end{center}
-	\caption{プログラム行数と関数定義数の比較}
-	\label{プログラム行数と関数定義数の比較}
 \end{table}
 
 まず，行数については大きな差異はない．
@@ -1219,25 +1287,11 @@ function backgroundLoad (ids, cont) {
 一方で関数定義の数では大きな差が現れている．
 Prototype を用いた場合に比べて，提案機構を用いた場合にはおよそ半分の関数で
 記述することができている．
-このことから，提案機構がプログラムを通して複雑さの解消に寄与していると考えられる．
+このことから，提案機構がプログラムを通して複雑さの解消に寄与していると判断
+できる．
 
 
 \subsection{定量的評価}
-
-
-2 種類のベンチマークを，3 つの処理系に対して実行し，提案機構を使用した際の
-オーバヘッドについて測定を行った．
-1 つめのベンチマーク prime は 3000 番目の素数を求めるもので，処理の大半は 
-while 文によるループである．
-もうひとつの fib は 20 番目のフィボナッチ数を求めるもので，こちらは関数の再
-帰的呼び出しが処理の大半を占める．
-測定に用いた環境は次の通りである．
-
-\begin{tabular}{ll}
-CPU  &  : Pentium 4 3GHz          \\
-RAM  &  : 1 GB                    \\
-OS   &  : Windows XP Professional
-\end{tabular}
 
 \begin{table*}[t]
 	\begin{center}
@@ -1267,22 +1321,32 @@ OS   &  : Windows XP Professional
 	\end{center}
 \end{table*}
 
+2 種類のベンチマークプログラムを，3 つの処理系に対して実行し，提案機構を使
+用した際のオーバヘッドについて測定を行った．
+1 つめのベンチマーク prime は 3000 番目の素数を求めるもので，処理の大半は 
+while 文によるループである．
+もうひとつの fib は 20 番目のフィボナッチ数を求めるもので，こちらは関数の再
+帰的呼び出しが処理の大半を占める．
+測定に用いた環境は，CPU が Pentium 4 3GHz，メモリは 1 GB，OS は Windows XP
+Professional である．
 \tabref{マイクロベンチ} に測定結果を示す．
-全体的に数十倍から数百倍のオーバヘッドが観測されている．
+
+全体的に 43 倍から 339 倍のオーバヘッドが観測されている．
 処理系によって結果が異なるため一概には云えないが，概ね while ループに対する
-オーバヘッドが大きいようだ．
+オーバヘッドが大きいと考えられる．
 提案機構を使用したプログラムでは，コード変換の結果ジャンプに相当する部分が
 return と関数呼び出しに書き換えられるため，これによる速度低下が大きく出てい
 ると推測される．
 
-この数値だけを見るとオーバヘッドが大きいが，本提案機構は主に非同期通信が必
-要となるプログラムで使用されることを想定している．
-そして，上述のオーバヘッドは通信遅延に比べて十分に小さいことがわかっている．
-\ref{定性的評価} 節で挙げたツリー掲示板を用いて全 299 件，計 110KB の記事デー
-タをバックグラウンドで読み込むのにかかった時間を測定した結果が
-\tabref{マクロベンチ} である．
+実際は，本提案機構は主に非同期通信が必要となるプログラムで使用されることを
+想定しており，上のオーバヘッドは通信遅延に比べて十分に小さい．
+それを確認するため，\ref{定性的評価} 節で挙げたツリー掲示板を用いて全 299 
+件，計 110KB の記事データをバックグラウンドで読み込むのにかかった時間を測定
+した．
+その結果を \tabref{マクロベンチ} に示す．
 表のように，提案機構による差は誤差に隠れて見えなくなってしまっている．
-そのため，実用上はこのオーバヘッドが深刻な問題になることはないと考えられる．
+そのため，実用上はこのオーバヘッドが深刻な問題になることは少ないと考えられ
+る．
 
 \begin{table}[tb]
 	\caption{記事データの読み込みに要した時間 (単位:秒)}
@@ -1323,8 +1387,9 @@ JavaScript 処理系にも，継続を第一級の計算対象としてしている Rhino\cite{Rhino}
 
 本研究では JavaScript で継続を扱えるようにするため，プログラムを継続渡し形
 式 (CPS) にコード変換する手法 \cite{Appel,Danvy}を応用した．
-継続渡し形式では，関数をコールする際に必ず，その関数のあとに実行すべき関数
+継続渡し形式では，関数呼び出しの際に必ず，その関数のあとに実行すべき関数 
 (継続) を引数として渡す．
+
 そして，関数からのリターンは引数として渡された継続を呼び出すことで実現され
 る．
 これは機械語にたとえて云うと概ね，サブルーチンを呼び出す際に明示的にリター
@@ -1338,7 +1403,7 @@ JavaScript 処理系にも，継続を第一級の計算対象としてしている Rhino\cite{Rhino}
 Steele は RABBIT\cite{RABBIT} において Scheme プログラムを MacLISP にコンパ
 イルしているが， Lisp 方言から Lisp 方言への変換として見れば，ここで Scheme
 はある種マクロのような役割を果たしている．
-RABBIT ではもちろん，この方法でcall/cc も実装されている．
+RABBIT ではこの方法で {\tt call/cc} も実装している．
 本提案手法は，同様のことを JavaScript から JavaScript への変換として実践し
 ている．
 
@@ -1353,7 +1418,7 @@ JavaCard アプリケーションはマスタとなるホスト端末とスレーブとなるカードデバ
 Ajax プログラミングの複雑さの要因として挙げた制御フローの問題が，JavaCard 
 プログラミングにおいても存在している．
 Li と Zdancewic はこの問題を，マスタとスレーブのそれぞれに 1 つずつ存在する
-スレッドが処理を委譲しあうことで実行をすすめるように書かれたプログラムを，
+スレッドが処理を委譲しあうことで実行を進めるように書かれたプログラムを，
 JavaCard の規格に合致するマスタ・スレーブ型プログラムにコード変換することで
 解決を図っている．
 このように，Li と Zdancewic の研究と本研究には多くの類似点が存在する．
@@ -1383,31 +1448,6 @@ JavaScript 処理系には一切手を入れることなくマルチスレッド環境を実現した．
 改善により高速化することが望まれる．
 特に，コード変換の際に出力するコードを最適化すれば，オーバヘッドの削減に大
 きな効果が望める．
-
-
-
-\begin{comment}
-\begin{acknowledgment}
-本論文を執筆するにあたり，多くの方のご助力を頂きました．
-ここに，心より感謝の意を表します．
-
-まず，終始かわらぬ御指導を賜わりました岩崎英哉教授に深く感謝致します．
-また，IPA 未踏ソフトウェア創造事業のプロジェクトマネージャとして有益なアド
-バイスをくださった並木美太郎教授，研究期間中ご助言をくださった大山恵弘助教
-授に厚く御礼申し上げます．
-
-修士からの途中参加だった私をあたたかく迎え入れてくれた研究室の皆様，特に，
-研究・生活の両面にわたり日頃からお世話になりました森本武資さん，未踏ソフト
-採択者の先輩としてもお力添えくださった高野保真さんに，心より感謝いたします．
-こうして私が岩崎研究室で研究ができるのは皆様のおかげです．
-
-そして，不安げな眼差しながらも，常に私を見守り続けてくれた家族の皆様，あり
-がとうございました．ご心配をおかけして申し訳ありません．
-
-最後に，研究期間を通して，またそれ以前からも，いつも私を精神的に支えてくれ
-た 3 人に，特別な感謝の意を表します．
-\end{acknowledgment}
-\end{comment}
 
 
 
