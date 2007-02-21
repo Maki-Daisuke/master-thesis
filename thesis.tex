@@ -768,15 +768,15 @@ JavaScript での関数 (メソッド) のコード実行中の {\tt this} 値は，関数を呼び
 \begin{Verbatim}
   do {
     try {
-      triplet =
-      triplet.continuation.procedure.call(
-        triplet.continuation.this_val,
-        triplet.ret_val
+      context =
+      context.continuation.procedure.call(
+        context.continuation.this_val,
+        context.ret_val
       );
     } catch (e) {
       例外処理
     }
-  } while (triplet.timeout == undefined
+  } while (context.timeout == undefined
            && タイムスライスが残っている);
 \end{Verbatim}
 
