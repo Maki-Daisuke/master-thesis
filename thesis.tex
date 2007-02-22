@@ -1,11 +1,10 @@
-\documentclass{ipsjpapers}
-%\documentclass[draft]{ipsjpapers}
+\documentclass[private]{ipsjpapers}
+
 \usepackage{fancyvrb}
 \usepackage{graphicx}
-\usepackage{subfigure}
 
+\copyrightnotice{情報処理学会プログラミング研究会 発表資料  2007年3月2X日}
 \transaction{PRO}{0}{0}
-
 
 
 \begin{document}
@@ -110,8 +109,8 @@ Ajax アプリケーションが普及した背景として，ブラウザ間の互換性が高まったこと
 で様々なブラウザの上で実行可能になったということがある．
 これを踏まえ，本提案機構の設計では，実際に Ajax 開発に利用できるようにする
 ためにブラウザ間での可搬性に重点をおいた．
-その結果，特定の処理系に手を入れることはせず，コード変換を用いることで既存
-の処理系で利用可能なライブラリとして実装している．
+その結果，特定の処理系に手を入れることはせず，コード変換を用いることで，既
+存の処理系で利用可能なライブラリとして実装している．
 
 コード変換ではマルチスレッドのプログラミングスタイルで記述された JavaScript
 プログラムを，既存の処理系で実行できる通常の JavaScript プログラムへと書き
@@ -151,16 +150,67 @@ JavaScript は Web ページ中で動的なコンテンツを記述するために開発さ
 たスクリプト言語を指すものだが，本論文では Web ブラウザに組み込まれている 
 ECMAScript 3rd edition\cite{ECMA262} に準ずる言語を指すものとする．
 
-JavaScript では 1本のスレッドの上ですべての処理を行う．
+通常 Web ブラウザにおいては，すべての JavaScript の処理を 1本のスレッド
+の上で行う．
 このスレッドは Web ブラウザのユーザインタフェースを構築しているスレッドで，
 UI スレッドと呼ばれる．
 通常 JavaScript プログラムは，マウスクリックなどのイベントに対応するイベン
 トハンドラとして呼び出され，１つずつ UI スレッドの上でノンプリエンプティブ
 に実行される．
-そのため，イベントハンドラが実行されている間は他のイベントが割り込むことは
-できない．
-また，時間のかかる処理などが長時間に渡って UI スレッドを占有し続けていると，
-ユーザからはブラウザ自身がフリーズしたように見えてしまう．
+また，イベントハンドラが実行されている間は他のイベントが割り込むことはでき
+ないような処理系となっている．
+
+\begin{figure}[tb]
+\begin{center}
+\footnotesize
+\includegraphics[scale=0.36]{UI-thread-image-a.eps}
+\begin{center}\footnotesize
+(a) タイムアウトイベントを予約
+\end{center}
+\vspace{0.5em}
+\includegraphics[scale=0.36]{UI-thread-image-b.eps}
+\begin{center}\footnotesize
+(b) マウスイベントのハンドラを実行
+\end{center}
+\vspace{0.5em}
+\includegraphics[scale=0.36]{UI-thread-image-c.eps}
+\begin{center}\footnotesize
+(c) タイムアウトイベントのハンドラを実行
+\end{center}
+\caption{実行時の UI スレッドイメージ}
+\ecaption{Image of runtime UI-thread}
+\label{実行時の UI スレッドイメージ}
+\end{center}
+\end{figure}
+
+たとえば，タイムアウトイベントとマウスイベントが起こるような JavaScript プ
+ログラムを実行した場合の UI スレッドの状態を考えてみる．
+まずプログラムがタイムアウトイベントを予約して一旦終了したところが
+\figref{実行時の UI スレッドイメージ}(a) である．
+JavaScript においてタイムアウトを設定するには組み込み関数 {\tt setTimeout}
+を用いる．
+これは第一引数にイベントハンドラとして呼び出すべき関数，第二引数にタイムア
+ウトまでの時間をミリ秒単位で指定し，予約されたタイマの識別子を表す整数値を
+返す．
+ここでタイムアウトの前に，ユーザのマウスクリックによって {\tt onMouseClick}
+イベントハンドラが呼び出されると \figref{実行時の UI スレッドイメージ}(b) 
+のようになる．
+この {\tt onMouseClick} が処理を終了するまでに先に予約したタイムアウトの時
+間になってしまったとしても，本来イベントが発生すべき時間にイベントは発行さ
+れない．
+これは上で述べたとおり，イベントハンドラが実行されている間は他のイベントを
+発行できないからである．
+実際にタイムアウトイベントが発行されるのは，
+\figref{実行時の UI スレッドイメージ}(c) のように {\tt onMouseClick} が処理
+を終えた後になってしまう．
+この例のようにイベントハンドラが実行している間にタイムアウトとなったイベン
+トは Web ブラウザの内部的なキューに並べられ，UI スレッドが解放され次第，順
+次 UI スレッドに割り当てられるようになっている．
+
+UI スレッドがイベントハンドラを実行している間は他の処理が割り込むことができ
+ないという制約は，ユーザインタフェースの描画にも適用される．
+従って，時間のかかる処理などが長時間に渡って UI スレッドを占有し続けている
+と，ユーザからはブラウザ自身がフリーズしたように見えてしまう．
 典型的な例は次のような無限ループである．
 
 \begin{Verbatim}
@@ -255,7 +305,7 @@ XMLHttpRequest を用いる．基本的な使用法を \figref{XMLHttpRequest} に示す．
 0:  &  Uninitialized  \\
 1:  &  Open           \\
 2:  &  Sent           \\
-3:  &  Recieving      \\
+3:  &  Receiving      \\
 4:  &  Loaded  
 \end{tabular}
 
@@ -366,6 +416,40 @@ try {
 \label{同期通信を用いた記述}
 \end{figure}
 
+\begin{table*}[t]
+\begin{center}
+	\caption{公開メソッド一覧}
+	\ecaption{List of public methods}
+	\label{公開メソッド一覧}
+	\begin{tabular}{|l|l|}
+		\hline
+		\multicolumn{2}{|l|}{staticメソッド}  \\
+		\hline
+		{\tt compile(f)}  &  関数fをコード変換する  \\
+		\hline
+		{\tt create(f, ${\tt a_1}$, ${\tt a_2}$, ...)}  &  関数 f を新しいスレッドの上で実行する  \\
+		\hline
+		{\tt self()}  &  現在のスレッドオブジェクトへの参照を返す  \\
+		\hline
+		{\tt sleep(t)}  &  現在のスレッドを{\tt t}ミリ秒休眠させる  \\
+		\hline
+		{\tt stop()}  &  現在のスレッドを無期限で中断させる  \\
+		\hline
+		{\tt yield()}  &  他のスレッドへ処理を切り替える  \\
+		\hline
+		\hline
+		\multicolumn{2}{|l|}{instanceメソッド}  \\
+		\hline
+		{\tt join()}  &  対象スレッドが終了するまで現在のスレッドを中断させる  \\
+		\hline
+		{\tt kill()}  &  対象スレッドを終了させる  \\
+		\hline
+		{\tt notify(e)}  &  対象スレッドの上に例外{\tt e}を発生させる  \\
+		\hline
+	\end{tabular}
+\end{center}
+\end{table*}
+
 また，Ajax 開発ではモジュール化の一般的な方法である関数による抽象化が難しい
 という問題を抱えている．
 例としてユーザ認証を行う手続き {\tt authenticate} を考えてみる．
@@ -411,9 +495,9 @@ try {
 ている限り，Ajax プログラミングの複雑さを避けて通ることは出来ない．
 そもそも Ajax の複雑さは 1本しかない UI スレッドの上ですべての非同期処理を
 記述する点にその原因があった．
-サーバからのレスポンスを待っている間にも処理を進めることができるよう複数の
-スレッドがあれば，記述性とユーザ応答性の両方を損なうことなくプログラミング
-を行うことができる．
+サーバからの返答を待っている間にも処理を進めることができるよう複数のスレッ
+ドがあれば，記述性とユーザ応答性の両方を損なうことなくプログラミングを行う
+ことができる．
 そこで本論文では，イベント駆動型プログラミングではなくマルチスレッドプログ
 ラミングにより非同期処理を記述する方法を提案する．
 
@@ -422,40 +506,6 @@ try {
 
 
 \subsection{設計} \label{設計}
-
-\begin{table*}[t]
-\begin{center}
-	\caption{公開メソッド一覧}
-	\ecaption{List of public methods}
-	\label{公開メソッド一覧}
-	\begin{tabular}{|l|l|}
-		\hline
-		\multicolumn{2}{|l|}{staticメソッド}  \\
-		\hline
-		{\tt compile(f)}  &  関数fをコード変換する  \\
-		\hline
-		{\tt create(f, ${\tt a_1}$, ${\tt a_2}$, ...)}  &  関数 f を新しいスレッドの上で実行する  \\
-		\hline
-		{\tt self()}  &  現在のスレッドオブジェクトへの参照を返す  \\
-		\hline
-		{\tt sleep(t)}  &  現在のスレッドを{\tt t}ミリ秒休眠させる  \\
-		\hline
-		{\tt stop()}  &  現在のスレッドを無期限で中断させる  \\
-		\hline
-		{\tt yield()}  &  他のスレッドへ処理を切り替える  \\
-		\hline
-		\hline
-		\multicolumn{2}{|l|}{instanceメソッド}  \\
-		\hline
-		{\tt join()}  &  対象スレッドが終了するまで現在のスレッドを中断させる  \\
-		\hline
-		{\tt kill()}  &  対象スレッドを終了させる  \\
-		\hline
-		{\tt notify(e)}  &  対象スレッドの上に例外{\tt e}を発生させる  \\
-		\hline
-	\end{tabular}
-\end{center}
-\end{table*}
 
 マルチスレッドを提供するにあたっての基本的方針として，本提案機構を 
 JavaScript 上のライブラリとして提供することとした．
@@ -470,7 +520,6 @@ JavaScript 上のライブラリとして提供することとした．
 することでマルチスレッドを提供することを考える．
 機能としては，プリエンプティブなスレッド切り替えと，オブジェクト指向 API
 を提供することを目指した．
-提供する API の一覧を \tabref{公開メソッド一覧} に示す．
 また，\ref{実現方法} 節で詳しく述べるが，本提案機構はマルチスレッドを実現す
 るためにコード変換を用いる．
 JavaScript では実行時に生成したコードやサーバから非同期通信で取得したコード
@@ -478,6 +527,7 @@ JavaScript では実行時に生成したコードやサーバから非同期通信で取得したコード
 られたコードもマルチスレッドで実行できるよう，コード変換を実行時に行えるよ
 うに設計を行った．
 
+提供する API の一覧を \tabref{公開メソッド一覧} に示す．
 以下に実際に提案ライブラリを用いて記述したプログラムを見ながら， API と提供し
 ている機能について簡単に述べる．
 例として \figref{提案ライブラリを用いた記述例} のようなプログラムを用いる．
@@ -534,7 +584,7 @@ JavaScript では実行時に生成したコードやサーバから非同期通信で取得したコード
 
 {\tt Thread.create} の戻り値は新しく作成されたスレッドを表す スレッドオブジ
 ェクトで，以降このスレッドに対する操作はこのオブジェクトを通じて行う．
-例えば，任意のスレッドの上に例外を発生させるメソッド {\tt notify} がある．
+例えば，任意のスレッドの例外を発生させるメソッド {\tt notify} がある．
 例外は発生したスレッドで捕捉し処理することもできるが，捕捉されなかった場
 合にはそのスレッドの実行を終了させる．
 9 行目で使用されている {\tt kill} メソッドは，次のコードの省略形である．
@@ -557,8 +607,8 @@ JavaScript では実行時に生成したコードやサーバから非同期通信で取得したコード
 関数 {\tt nowLoading} の内容は，基本的に while 文による無限ループで，その中
 でアニメーションを描画している．
 この関数は自身では処理を終了することができないので，他のスレッドから {\tt 
-notify} メソッドにより例外を発生させることで終了させられることを期待してい
-る．
+notify} メソッドにより例外を発生させられることで終了させられることを期待し
+ている．
 
 アニメーションの再描画の間隔をあけるために，18 行目では {\tt Thread.sleep}
 メソッドを使用している．
@@ -607,32 +657,34 @@ trampolined style のプログラムにおいては，トランポリンが受け取り，呼び出し
 ている関数は，継続であると考えることができる．
 しかし，JavaScript において「残りの計算」を表現するためには，関数だけでは不
 十分である．
-JavaScript での関数 (メソッド) のコード実行中の {\tt this} 値は，関数を呼び
-出すごとに決定される．
-そのため継続を表す関数を呼び出す際に {\tt this} が参照する値を覚えておかね
-ばならない．
+JavaScript での関数 (メソッド) コード実行中の {\tt this} 値は関数を呼び出す
+ごとに決定されため，継続を表す関数を呼び出す際に {\tt this} が参照する値を
+覚えておかねばならない．
 また，通常の継続とは別に例外発生時の継続を記憶しておく必要がある．
 それは \ref{設計} 節で述べたように，{\tt notify} メソッドを用いることで，ス
 レッドの外部から例外を発生させることができるため，何らかの形で外からアクセ
 スできるよう，関数の外に出しておかなければならないためである．
-従って，JavaScript における継続は，次のようなプロパティを持つオブジェクトと
-して表現される．
+
+以上の検討により，JavaScript における継続を，次のようなプロパティを持つオブ
+ジェクトとして表現する．
 
 \begin{Verbatim}
   {
-    procedure: 残りの計算を表す関数,
+    procedure: 残りの計算処理を表す関数,
     this_val : 関数の中でのthis値,
     exception: 例外発生時の継続
   }
 \end{Verbatim}
 
 \noindent
-{\tt exception} プロパティは継続，つまりこれと同様のオブジェクトを指してい
-るので，これはある種のリストである．
+これを以降は「継続オブジェクト」と呼ぶ．
+{\tt exception} プロパティは継続オブジェクトを指しているので，{\tt exception}
+プロパティによる継続オブジェクトの連鎖はある種のリスト構造をなす．
 実行時の視点から見ると，このリストによって動的スコープを持つ 
 {\tt try-catch} の入れ子構造が表現されていることとなる．
-{\tt procedure} プロパティが参照する関数を呼び出すと，先に述べたように現在
-のコンテキストをまとめた情報が返される．
+{\tt procedure} プロパティの値は 1 引数関数であり，これを呼び出すと先に述
+べたように現在のコンテキストをまとめた情報が返される．
+
 トランポリンが受け取るべきコンテキストの情報としては，まず上の継続オブジェ
 クト，そしてその継続を呼び出す時に使う実引数が必要である．
 また加えて，\ref{設計} 節で挙げた {\tt sleep} メソッドなどを実現するために，
@@ -649,6 +701,10 @@ JavaScript での関数 (メソッド) のコード実行中の {\tt this} 値は，関数を呼び
 
 \noindent
 以降はこのオブジェクトをコンテキストオブジェクトと呼ぶ．
+{\tt timeout} プロパティには中断する時間をミリ秒単位で指定するが，{\tt stop}
+メソッドのように時間により再開されることがない場合には，負数でそれを表す．
+また，スレッドを休眠させる必要がない場合には，それを {\tt timeout} プロパテ
+ィに undefined 値を設定することで示される．
 
 \begin{figure}[tb]
 \begin{center}
@@ -681,7 +737,7 @@ JavaScript での関数 (メソッド) のコード実行中の {\tt this} 値は，関数を呼び
 スケジューラの実体は上述のトランポリンであり，その主な仕事はコンテキストオ
 ブジェクトを受け取って，そこに保存されている継続を繰り返し呼び出すことであ
 る．
-従って，処理の中心となるのは次のようなループ文である．
+従って，処理の中心となるのは次のようなトランポリンループである．
 
 \begin{Verbatim}
   do {
@@ -699,7 +755,6 @@ JavaScript での関数 (メソッド) のコード実行中の {\tt this} 値は，関数を呼び
 \end{Verbatim}
 
 \noindent
-これはトランポリン \cite{Trampolined} と呼ばれる．
 このトランポリンを抜けてもなお呼び出すべき継続が残っている場合には，コンテ
 キスト・スイッチをしなければならないということである．
 スレッドのコンテキストはコンテキストオブジェクトにまとめられているので，コ
@@ -710,21 +765,22 @@ JavaScript での関数 (メソッド) のコード実行中の {\tt this} 値は，関数を呼び
 そのため，単純にトランポリンをさらにループ文でくるんで，ラウンドロビンを実
 装するような方法を採ることは出来ない．
 
-提案機構では，スケジューラの実行を再開するのに JavaScript の組み込み関数で
-ある {\tt setTimeout} を用いている．
-これは指定した時間の後にイベントを発生させるようタイマを設定する関数であり，
-ユーザからのインタラクション無しにイベントを発生させることができるため，今
-回の用途に適している．
-{\tt setTimeout} を用いて複数のタイマを設定することができる．
-設定されたタイマは，タイムアウトした順にイベントを発生させ，その結果 UI ス
-レッドに，対応するイベントハンドラが割り付けられるので，暗黙的にスケジュー
-リングを行っていることに相当する．
-そのため次のコードのように，各スレッドに 1 つずつ対応するようタイマを予約す
-ることで，実際のスケジューリング処理はこの {\tt setTimeout} 関数の内部処理
-にすべて任せている．
+提案機構では，スケジューラの実行を再開するのに {\tt setTimeout} を用いている．
+これはユーザからのインタラクション無しにイベントを発生させることができるた
+め，今回の用途に適している．
+\ref{JavaScript} 節で述べたように，{\tt setTimeout} によるイベントはブラウ
+ザ内部のイベントキューを用いて順番に UI スレッドを利用するので，暗黙的にス
+ケジューリングを行っていることに相当する．
+そのため実際のスケジューリング処理は，次の非公開メソッド {\tt standBy} によ
+って各スレッドに 1 つずつ対応するようタイマを予約することで，{\tt setTimeout}
+関数の内部処理にすべて任せている．
 
 \begin{Verbatim}
   function standBy ( t ) {
+    // 既にタイマが予約されていたら
+    // 重複しないようにクリアする
+    if (this.timerID !== undefined)
+      clearTimeout(this.timerID);
     var self = this;
     this.timerID = setTimeout(
       function(){ self.doNext(); },
@@ -736,19 +792,62 @@ JavaScript での関数 (メソッド) のコード実行中の {\tt this} 値は，関数を呼び
 \noindent
 ここで使用されている {\tt doNext} は，トランポリンを実装しているメソッドで
 ある.
-従って現在の実装におけるスレッドの実体は，コンテキストを保存しているコンテ
-キストオブジェクトと対応するタイマの組である．
+従って現在の実装におけるスレッドの実体は，スレッドの残りの計算処理を保存し
+ているコンテキストオブジェクトと，スレッドに対応するタイマの組である．
 タイマがタイムアウトイベントを通知すると，イベントハンドラでは対応するコン
 テキストオブジェクトを用いてトランポリンのループを開始する．
-また，タイムアウトの前に {\tt notify} メソッドで例外が発生した場合には，タ
-イマに中止命令を出し，コンテキストオブジェクトの {\tt continuation} プロパ
-ティの値を例外時の継続に設定してから，同じくトランポリンのループを実行する．
-こうすることで，スレッドを再開するタイミングやスケジューリングの問題は，タ
-イムアウトイベントを通じてすべて処理系のイベント処理の上に転嫁することが
-できる．
-また，処理系のイベント処理を利用するので，スレッド実行中にユーザのインタラ
-クションにより起こされたマウスイベントやキーイベントの割り当ても，同じ枠組
-みの中でスケジューリングすることができるという利点がある．
+
+たとえば，トランポリンループがタイムスライスの満了によって終了した場合には，
+スケジューラは 0 を引数にして {\tt standBy} を呼び出し，UI スレッドを解放す
+る．
+こうすることで {\tt setTimeout} の第二引数に 0 が指定されることになるが，こ
+れは即座にタイムアウトし，イベントキューに加えられることを意味する．
+これにより，UI スレッドが空き次第 実行が再開される．
+また {\tt sleep} は，単に引数で与えられた休眠時間をそのまま {\tt timeout} 
+プロパティに設定したコンテキストオブジェクトを返すようなメソッドとして，次
+のように定義できる．
+
+\begin{Verbatim}
+  function sleep ( $this, $args, $cont ) {
+    return {continuation: $cont,
+            ret_val     : undefined,
+            timeout     : $args[0]  };
+  }
+\end{Verbatim}
+
+\noindent
+ここで現れた {\tt \$cont} や {\tt \$args} といった特殊な引数については，次
+の \ref{コード変換器} 節で詳述する．
+
+スレッドの外部から例外を発生させる {\tt notify} メソッドでも，同様に
+{\tt standBy} を用いる．
+{\tt notify} の場合には {\tt sleep} や {\tt stop} メソッドで休眠状態にある
+スレッドを直ちに起こす必要があるので，予約されているタイマがあればそれを中
+止して，スレッドが保存しているコンテキストオブジェクトの {\tt continuation}
+プロパティの値を例外発生時の継続に設定し直してから，{\tt standBy} を 0 を引
+数として与えて呼び出す．
+
+\begin{Verbatim}
+  function notify ( e ) {
+    this.context.continuation
+       = context.continuation.exception;
+    this.context.ret_val = e;
+    this.standBy(0);
+  }
+\end{Verbatim}
+
+\noindent
+これで対象スレッドの実行が，例外ハンドラ (catch 節) に対応する継続から再開
+されるようにイベントが予約される．
+発生した例外の値は {\tt ret\_val} プロパティを経て，継続オブジェクトの
+{\tt procedure} プロパティが指している関数へと引数として渡される．
+
+以上のように処理系で提供されているイベント処理機構を積極的に利用することによ
+り，スレッドを再開するタイミングやスケジューリングの問題は，タイムアウトイ
+ベントを通じてすべて処理系のイベント処理の上に転嫁することができる．
+また，処理系のイベント処理機構を利用するので，スレッド実行中にユーザのイン
+タラクションにより起こされたマウスイベントやキーイベントの割り当ても，同じ
+枠組みの中でスケジューリングすることができるという利点がある．
 このような実装は，簡潔さと処理系の機能を利用できるという利点があるが，今後
 スレッドに優先順位をつけるなどより細かいスケジューリングが必要になれば再検
 討が必要であろう．
@@ -764,11 +863,12 @@ JavaScript での関数 (メソッド) のコード実行中の {\tt this} 値は，関数を呼び
   }
 \end{Verbatim}
 
+\noindent
 こうして投げられた例外をトランポリンの catch 節が捕捉することで，そのスレッ
 ドの仕事は完了する．
 
 
-\subsection{コード変換器}
+\subsection{コード変換器}  \label{コード変換器}
 
 コード変換器は JavaScript プログラムのソースを入力とし，スケジューラの期待
 するような形のプログラムのソースを出力するプログラムであるが，\ref{設計} 節
@@ -786,15 +886,15 @@ Function オブジェクトの {\tt toString} メソッドのデフォルトの実装は，その関
 
 変換された関数は，スケジューラの期待に沿って現在のコンテキストとしてコンテ
 キストオブジェクトを返さなければならない．
-そのため，呼び出す際には継続を渡す必要がある．
+そのため，この関数を呼び出す際には継続オブジェクトを渡す必要がある．
 これは関数からの戻り先を保持しておくためで，このようなスタイルを継続渡し形
 式 \cite{Appel} と呼ぶ．
-また，併せて this 値も引数として明示的に渡すこととする．
-引数として this 値と継続が増えるため，本来の引数がそれらと混ざってしまわな
-いよう，本来の引数は配列にまとめて別個に渡すこととする．
+さらに，this 値も引数として明示的に渡すこととする．
+引数として this 値と継続オブジェクトが増えるため，本来の引数がそれらと混ざ
+ってしまわないよう，本来の引数は 1 つの配列にまとめて別個に渡すこととする．
 
 コード変換における JavaScript 特有の問題として，with 文を用いることで変数の
-スコープを実行時に変更することができてしまう点がある．
+スコープを実行時に変更することができる点がある．
 こうなると，ある名前が指している実体を確定できるのは実行時だけになってしま
 うので，変数名が本質的に重要な役目を果たすようになる．
 そのためたとえ局所変数であっても，コード変換の前後で変数名を書き換えること
@@ -813,10 +913,10 @@ Function オブジェクトの {\tt toString} メソッドのデフォルトの実装は，その関
 している配列のようなオブジェクトである．
 これは呼ばれた関数の中では {\tt arguments} 変数を通して参照でき，可変長引数
 関数を記述する際に用いられる．
-しかし上で述べたように，変換後の関数は引数の渡し方が変わってしまうため，変
-換前の関数と整合性が取れるように {\tt arguments} の値を整える必要がある．
+しかし変換後のプログラムでは基本ブロックごとに別々の関数になっているため，
+このままでは基本ブロックごとに {\tt arguments} の値が変わってしまう．
 また，Arguments オブジェクトの特殊な性質として，この配列要素に代入を行うと
-対応する仮引数の値も更新されることがある．
+対応する仮引数の値も更新されるということがある．
 例えば，次のコードを実行すると，「{\tt overwritten}」と表示される．
 
 \begin{Verbatim}
@@ -827,11 +927,15 @@ Function オブジェクトの {\tt toString} メソッドのデフォルトの実装は，その関
   f("argument");
 \end{Verbatim}
 
-このように，JavaScript の上で変数とオブジェクトのプロパティとの間に特殊な関
-係が存在するのは，Arguments オブジェクトだけである．
-また，Arguments オブジェクトを作成できるのは関数呼び出しの時だけなので，変
-換後の関数の中でもう一度関数適用することで，この特殊な関係を作り上げる必要
-がある．
+\noindent
+このように，JavaScript の上で変数と配列要素との間に特殊な関係が存在するのは，
+Arguments オブジェクトだけである．
+しかし上で述べたように，変換後の関数は引数の渡し方が変わっているため，Arguments
+オブジェクトの配列要素に代入をしても，ユーザが期待するように仮引数の値が同
+時に更新されることはない．
+Arguments オブジェクトを作成できるのは関数呼び出しの時だけなので，この問題
+に対処するためには，変換後の関数の中でもう一度関数適用することで，この特殊
+な関係を作り上げる必要がある．
 
 従って，変換後の関数は次のような形を取ることとなる．
 
@@ -843,6 +947,7 @@ Function オブジェクトの {\tt toString} メソッドのデフォルトの実装は，その関
   ) {
     return function ( 仮引数リスト ) {
       $args = arguments;
+      局所変数の宣言
       継続オブジェクトの定義
       ・・・
       return コンテキストオブジェクト;
@@ -851,11 +956,16 @@ Function オブジェクトの {\tt toString} メソッドのデフォルトの実装は，その関
 \end{Verbatim}
 
 \noindent
-関数の主な内容は，\figref{コード変換イメージ} で見たような細切れにされたプ
-ログラムが継続オブジェクトの並びとして表現されたものである．
-継続オブジェクトの手続き部分 ({\tt procedure} プロパティ) の内部で{\tt 
-arguments} 変数の値を適切に復帰させるため，{\tt procedure} プロパティが指す
-関数は，基本的には次のような形を取ることになる．
+ここで「仮引数リスト」は，変換前の元の関数の仮引数リストとまったく同じもの
+を使用する．
+こうすることで，仮引数と配列要素の間の特殊な関係が，期待通りに成り立ってい
+る引数配列 (Arguments オブジェクト) を作り上げることができる．
+こうしてできた Arguments オブジェクトを，{\tt \$args} 変数で保持しておくこ
+とで，以下の変換後の関数本体で利用可能にしておく．
+関数の主な内容は継続オブジェクトの並びである．
+継続オブジェクトの {\tt procedure} プロパティが指す関数の内部で
+{\tt arguments} 変数の値を適切に復帰させるために，{\tt procedure} プロパテ
+ィが指す関数は基本的には次のような形を取ることになる．
 
 \begin{Verbatim}
   function ($ret_val) {
@@ -921,58 +1031,58 @@ function fib ( n ) {
 \end{center}
 \end{minipage}
 
-\hspace{0.5em}
+\hspace{1em}
 
-\begin{minipage}{.5\textwidth}
+\begin{minipage}{.52\textwidth}
 \begin{center}
 \renewcommand{\baselinestretch}{0.7}\selectfont
 \begin{Verbatim}[frame=single]
-function fib ($this, $args, $cont) {
-  return function (n) {
-    $args = arguments;
-    var x, y, z;
-    var $LABEL0 = {
-      procedure: function ($ret_val) {
-        arguments = $args;
-        x = y = 1;
-        return {continuation:$LABEL1,
-                timeout     :undefined,
-                ret_val     :undefined};
-      },
-      this_val : this,
-      exception: $continuatin.exception
-    };
-    var $LABEL1 = {
-      procedure: function ($ret_val) {
-        arguments = $args;
-        if ( !(n != 0) )
-          return {continuation:$LABEL2,
-                  timeout     :undefined,
-                  ret_val     :undefined};
-        z = x + y;
-        y = x;
-        x = z;
-        n--;
-        return {continuation: $LABEL1,
-                timeout     : undefined,
-                ret_val     : undefined};
-      },
-      this_val : this,
-      exception: $continuatin.exception
-    };
-    var $LABEL2 = {
-      procedure: function ($ret_val) {
-        arguments = $args;
-        return {continuation:$cont,
-                timeout     :undefined,
-                ret_val     :x        };
-      },
-      this_val : this,
-      exception: $continuatin.exception
-    };
-    return $LABEL0;
-  }.apply($this, $args);
-}
+ 1: function fib ($this, $args, $cont) {
+ 2:   return function (n) {
+ 3:     $args = arguments;
+ 4:     var x, y, z;
+ 5:     var $LABEL0 = {
+ 6:       procedure: function ($ret_val) {
+ 7:         arguments = $args;
+ 8:         x = y = 1;
+ 9:         return {continuation:$LABEL1,
+10:                 timeout     :undefined,
+11:                 ret_val     :undefined};
+12:       },
+13:       this_val : this,
+14:       exception: $continuatin.exception
+15:     };
+16:     var $LABEL1 = {
+17:       procedure: function ($ret_val) {
+18:         arguments = $args;
+19:         if ( !(n != 0) )
+20:           return {continuation:$LABEL2,
+21:                   timeout     :undefined,
+22:                   ret_val     :undefined};
+23:         z = x + y;
+24:         y = x;
+25:         x = z;
+26:         n--;
+27:         return {continuation: $LABEL1,
+28:                 timeout     : undefined,
+29:                 ret_val     : undefined};
+30:       },
+31:       this_val : this,
+32:       exception: $continuatin.exception
+33:     };
+34:     var $LABEL2 = {
+35:       procedure: function ($ret_val) {
+36:         arguments = $args;
+37:         return {continuation:$cont,
+38:                 timeout     :undefined,
+39:                 ret_val     :x        };
+40:       },
+41:       this_val : this,
+42:       exception: $continuatin.exception
+43:     };
+44:     return $LABEL0;
+45:   }.apply($this, $args);
+46: }
 \end{Verbatim}
 \renewcommand{\baselinestretch}{1}\selectfont
 {\footnotesize (c) コード変換の最終結果}
@@ -997,8 +1107,9 @@ function fib ($this, $args, $cont) {
 
 
 ここで，基本ブロック {\tt \$LABEL0} の書き換えで，書き換え後にはコンテキス
-トオブジェクトを返すように goto に相当するコードを補足していることに注意さ
-れたい．
+トオブジェクトを返すように goto に相当するコードを補足している (9～ 11 行目)
+ことに注意されたい．
+
 また，return 文の書き換え方法についてはこれまで詳しく述べていなかったが，コ
 ンテキストオブジェクトの {\tt ret\_val} プロパティを用いて次の継続へ引数と
 して渡している．
@@ -1042,6 +1153,15 @@ function fib ($this, $args, $cont) {
   };
 \end{Verbatim}
 
+\begin{figure*}[tp]
+\begin{center}
+\includegraphics[scale=0.35]{screenshot_bbs.eps}
+\end{center}
+\caption{ツリー掲示板実行画面}
+\ecaption{Tree BBS's execution screen}
+\label{ツリー掲示板実行画面}
+\end{figure*}
+
 \noindent
 上述のように，コード変換されている関数の場合には this 値，引数リスト，継続
 を引数にして呼び出すとコンテキストオブジェクトが返されるため，それをそのま
@@ -1056,15 +1176,6 @@ function fib ($this, $args, $cont) {
 
 \section{評価}
 
-\begin{figure}[b]
-\begin{center}
-\includegraphics[scale=0.40]{screenshot_bbs.eps}
-\end{center}
-\caption{ツリー掲示板実行画面}
-\ecaption{Tree BBS's execution screen}
-\label{ツリー掲示板実行画面}
-\end{figure}
-
 本研究では JavaScript のサブセット言語をサポートしたプロトタイプを実装し，
 提案機構の評価を行った．
 現在プロトタイプがサポートしている構文は，if 文，while 文，try-catch 文であ
@@ -1077,9 +1188,9 @@ function fib ($this, $args, $cont) {
 
 \subsection{定性的評価} \label{定性的評価}
 
-従来手法との記述性を比較するため，具体的なアプリケーションとして \figref{ツ
-リー掲示板実行画面} のようなツリー掲示板を Ajax アプリケーションとして 2 種
-類実装して評価を行った．
+従来手法との記述性を比較するため，具体的なアプリケーションとして 
+\figref{ツリー掲示板実行画面} のようなツリー掲示板を Ajax アプリケーション
+として 2 種類実装して評価を行った．
 1 つは提案機構のプロトタイプを用いたもの，もう 1 つは
 Prototype\cite{Prototype} を用いて実装したものである．
 Prototype は Ajax 用の代表的ライブラリとして広く普及しており，非同期通信だ
@@ -1293,9 +1404,9 @@ return と関数呼び出しに書き換えられるため，これによる速度低下が大きく出てい
 		\small
 		\begin{tabular}{|l||c|}
 		\hline
-		Prototype  &  22.7 $\pm$ 1.4   \\
+		Prototype を用いた実装  &  22.7 $\pm$ 1.4   \\
 		\hline
-		Thread     &  22.3 $\pm$ 1.1   \\
+		提案機構を用いた実装    &  22.3 $\pm$ 1.1   \\
 		\hline
 		\end{tabular}
 	\end{center}
