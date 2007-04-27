@@ -1,10 +1,15 @@
-\documentclass[private]{ipsjpapers}
+\documentclass{ipsjpapers}
 
 \usepackage{fancyvrb}
 \usepackage{graphicx}
 
-\copyrightnotice{情報処理学会プログラミング研究会 発表資料  2007年3月22日}
-\transaction{PRO}{0}{0}
+\setcounter{巻数}{48}   % 2007
+\transaction{PRO}{0}{34}% PRO 34
+\受付{19}{1}{22}
+\採録{19}{8}{01}
+
+%\copyrightnotice{情報処理学会プログラミング研究会 発表資料  2007年3月22日}
+%\transaction{PRO}{0}{0}
 
 
 \begin{document}
@@ -244,8 +249,8 @@ UI スレッドがイベントハンドラを実行している間は他の処理が割り込むことができ
 
 \subsection{Ajax}
 
-Ajax (Asynchronous JavaScript {\tt +} XML) アプリケーションとは主にサーバと
-非同期に通信を行うような Web アプリケーションのことを指す．
+Ajax (Asynchronous JavaScript {\tt +} XML) \cite{Ajax} アプリケーションとは
+主にサーバと非同期に通信を行うような Web アプリケーションのことを指す．
 
 従来の Web アプリケーションでは，サーバとの通信ができるのは，基本的にページ
 を遷移するときだけであり，ユーザによる入力の結果サーバとの通信が必要となれ
@@ -260,10 +265,10 @@ Ajax (Asynchronous JavaScript {\tt +} XML) アプリケーションとは主にサーバと
 と通信する．
 このことで，ページ遷移を起こすことなく新たにデータを取得したり，送信したり
 することが可能となり，高いユーザ応答性を持つ Web アプリケーションを作成する
-ことが可能となった \cite{Ajax}．
+ことが可能となった．
 
 
-\subsubsection{XMLHttpRequest}
+\subsubsection{JavaScript上でのサーバ通信}
 
 JavaScript から Web サーバと通信を行うには組み込みオブジェクトである 
 XMLHttpRequest を用いる．基本的な使用法を \figref{XMLHttpRequest} に示す．
@@ -316,10 +321,10 @@ XMLHttpRequest を用いる．基本的な使用法を \figref{XMLHttpRequest} に示す．
 
 最後に，11 行目にあるように {\tt send} メソッドを呼び出すことでサーバにリク
 エストを送信する．
-{\tt send} の引数は HTTP リクエストのボディだが，この場合は GET メソッドで
-はリクエストボディが存在しないため， {\tt null} を渡している．
-この後，オブジェクトの状態が変わるたびに {\tt onreadystatechange} に設定し
-たハンドラ関数が呼び出されることになる．
+{\tt send} の引数は HTTP リクエストのボディだが，HTTP プロトコルの GET メソ
+ッドではリクエストボディが存在しないため，この場合は {\tt null} を渡してい
+る．この後，オブジェクトの状態が変わるたびに {\tt onreadystatechange} に設
+定したハンドラ関数が呼び出されることになる．
 上のプログラムではオブジェクトの状態が 4，すなわち読み込み終了 (Loaded) に
 なるまで待ち続け，読み込みが終了したらレスポンスステータスの値を確認し，正
 常なレスポンスであれば読み込んだ内容を，さもなければエラーを示す文字列を表
@@ -334,8 +339,8 @@ XMLHttpRequest を用いる．基本的な使用法を \figref{XMLHttpRequest} に示す．
 これは，通信の結果を得るためには一度実行中のイベントハンドラを終了しなけれ
 ばならないということを意味する．
 実用的なアプリケーションプログラムでは１つの仕事を完了するために何度も通信
-を行う必要があるめ，この方法では通信の前後でプログラムが分断されてしまうこ
-とになる．
+を行う必要があるため，この方法では通信の前後でプログラムが分断されてしまう
+ことになる．
 
 \begin{figure}[tb]
 \renewcommand{\baselinestretch}{0.75}\selectfont
@@ -404,7 +409,7 @@ try {
 \label{サーバとデータをやりとりするプログラム}
 \end{figure}
 
-簡単な例を使って説明しよう．
+簡単な例を使って説明する．
 サーバからデータを取得して，それに何らかの処理を施した上で，サーバに送り
 返すプログラムを考える．
 これは一連の処理であるが，実装すると \figref{サーバとデータをやりとりするプログラム}(a)
@@ -422,43 +427,9 @@ try {
 しかし \ref{JavaScript} 節で述べたように，JavaScript のスレッドモデルの制約
 のために，このように書くことは現実の Ajax 開発では許容されない．
 
-\begin{table*}[t]
-\begin{center}
-	\caption{公開メソッド一覧}
-	\ecaption{List of public methods}
-	\label{公開メソッド一覧}
-	\begin{tabular}{|l|l|}
-		\hline
-		\multicolumn{2}{|l|}{staticメソッド}  \\
-		\hline
-		{\tt compile(f)}  &  関数fをコード変換する  \\
-		\hline
-		{\tt create(f, ${\tt a_1}$, ${\tt a_2}$, ...)}  &  関数 f を新しいスレッドの上で実行する  \\
-		\hline
-		{\tt self()}  &  現在のスレッドオブジェクトへの参照を返す  \\
-		\hline
-		{\tt sleep(t)}  &  現在のスレッドを{\tt t}ミリ秒休眠させる  \\
-		\hline
-		{\tt stop()}  &  現在のスレッドを無期限で中断させる  \\
-		\hline
-		{\tt yield()}  &  他のスレッドへ処理を切り替える  \\
-		\hline
-		\hline
-		\multicolumn{2}{|l|}{instanceメソッド}  \\
-		\hline
-		{\tt join()}  &  対象スレッドが終了するまで現在のスレッドを中断させる  \\
-		\hline
-		{\tt kill()}  &  対象スレッドを終了させる  \\
-		\hline
-		{\tt notify(e)}  &  対象スレッドの上に例外{\tt e}を発生させる  \\
-		\hline
-	\end{tabular}
-\end{center}
-\end{table*}
-
 また，Ajax 開発ではモジュール化の一般的な方法である関数による抽象化が難しい
 という問題を抱えている．
-例としてユーザ認証を行う手続き {\tt authenticate} を考えてみる．
+Ajaxを利用したユーザ認証を行う手続き {\tt authenticate} を考えてみる．
 これはユーザ名とパスワードを引数に取り，正しい組み合わせであれば {\tt true}，
 そうでなければ {\tt false} を返すような関数として抽象化できると考えられよう．
 しかし，いざ認証の処理をサーバ側で行おうとすると，このインタフェースでは
@@ -508,8 +479,9 @@ try {
 そこで本研究では，イベント駆動型プログラミングではなくマルチスレッドプログ
 ラミングにより非同期処理を記述する方法を提案する．
 
-そのため，本研究では JavaScript にマルチスレッドプログラミング環境を提供す
-ることを目指した．
+以上の理由から，本研究では Ajax プログラミングの複雑さを解消するための手段
+として，JavaScript にマルチスレッドプログラミング環境を提供することを目指し
+た．
 
 
 \subsection{設計} \label{設計}
@@ -534,6 +506,73 @@ JavaScript では実行時に生成したコードやサーバから非同期通信で取得したコード
 られたコードもマルチスレッドで実行できるよう，コード変換を実行時に行えるよ
 うに設計を行った．
 
+JavaScript において関数は Function オブジェクトとして表現されるが，あらゆる
+オブジェクトがそうであるように Function オブジェクトもまた文字列化，つまり
+{\tt toString} メソッドを実装している．
+Function オブジェクトの {\tt toString} メソッドのデフォルトの実装は，その関
+数を実装しているコードを返すように標準仕様 \cite{ECMA262} で定められている．
+そのため実行時の JavaScript プログラムは，自分自身のソースコードを関数単位
+で文字列として手に入れることができる．
+これを利用し，コード変換は関数を単位として行うこととした．
+
+コード変換は明示的に指定された関数のみを行い，プログラム全体を変換すること
+はしない．
+具体的には，次節で述べる {\tt create} メソッド，あるいは {\tt compile} メソ
+ッドに引数として渡された関数のみを実行時のコード変換の対象としている．
+その理由としてはまず，組み込み関数として提供される関数 (たとえば入出力関数
+など) は JavaScript では記述することができないため，そもそもコード変換がで
+きないからである．
+また，\ref{評価} 節で詳述するが，本提案機構のコード変換には大きなオーバヘッ
+ドが存在する．そのため，必要な箇所のみをコード変換することで，プログラム全
+体のオーバヘッドを抑えることができると考えたからである．
+
+\begin{table*}[t]
+\begin{center}
+	\caption{公開メソッド一覧}
+	\ecaption{List of public methods}
+	\label{公開メソッド一覧}
+	\begin{tabular}{|l|l|}
+		\hline
+		\multicolumn{2}{|l|}{staticメソッド}  \\
+		\hline
+		{\tt compile(f)}  &  関数fをコード変換する  \\
+		\hline
+		{\tt create(f, ${\tt a_1}$, ${\tt a_2}$, ...)}  &  関数 f を新しいスレッドの上で実行する  \\
+		\hline
+		{\tt self()}  &  現在のスレッドオブジェクトへの参照を返す  \\
+		\hline
+		{\tt sleep(t)}  &  現在のスレッドを{\tt t}ミリ秒休眠させる  \\
+		\hline
+		{\tt stop()}  &  現在のスレッドを無期限で中断させる  \\
+		\hline
+		{\tt yield()}  &  他のスレッドへ処理を切り替える  \\
+		\hline
+		{\tt Http.get(l)}  &  URL {\tt l} の内容を HTTP プロトコルの GET メソッドで取得する  \\
+		\hline
+		{\tt Http.post(l, b)}  &  URL {\tt l} に対して HTTP プロトコルの POSTメソッドで文字列 {\tt b} を送信し，レスポンスボディを返す  \\
+		\hline
+		\hline
+		\multicolumn{2}{|l|}{instanceメソッド}  \\
+		\hline
+		{\tt join()}  &  対象スレッドが終了するまで現在のスレッドを中断させる  \\
+		\hline
+		{\tt kill()}  &  対象スレッドを終了させる  \\
+		\hline
+		{\tt notify(e)}  &  対象スレッドの上に例外{\tt e}を発生させる  \\
+		\hline
+	\end{tabular}
+\end{center}
+\end{table*}
+
+実行時コード変換だけではなく，実行前にあらかじめ必要箇所のコードを変換して
+おくこともできる．
+変換の内容としてはまったく同じことを行うのだが，実行前に変換しておけば実行
+時の CPU時間を節約できるため，コード変換が必要な箇所が予めわかっているので
+あれば実行前に行うのが好ましい．
+
+
+\subsection{API} \label{API}
+
 提供する API の一覧を \tabref{公開メソッド一覧} に示す．
 以下に実際に提案ライブラリを用いて記述したプログラムを見ながら， API と提供し
 ている機能について簡単に述べる．
@@ -549,7 +588,7 @@ JavaScript では実行時に生成したコードやサーバから非同期通信で取得したコード
  1: function load (url) {
  2:   var th = Thread.create(nowLoading);
  3:   try {
- 4:     var res = get(url);
+ 4:     var res = Thread.Http.get(url);
  5:     document.write(res.responseText);
  6:   } catch (e) {
  7:     document.write("ERROR: " + e);
@@ -582,9 +621,9 @@ JavaScript では実行時に生成したコードやサーバから非同期通信で取得したコード
 
 22 行目が，関数 {\tt load} を別のスレッドで実行するように呼び出して
 いる部分である．
-{\tt Thread.create} は新しいスレッドを作成し，その上で第一引数に指定された
-関数を実行するメソッドである．
-残りの引数はそのまま指定された関数に渡される．
+{\tt Thread.create} は第一引数に指定された関数をコード変換し，新しく作成し
+たスレッドの上で変換された関数を実行するメソッドである．
+残りの引数はそのまま変換された関数に渡される．
  {\tt load} も最初に {\tt Thread.create} を用いて， {\tt nowLoading}
  を別スレッドで呼び出している (2 行目)．
 これで {\tt load} と {\tt nowLoading} が並行に動作するようになる．
@@ -600,7 +639,8 @@ JavaScript では実行時に生成したコードやサーバから非同期通信で取得したコード
   th.notify(new Thread.KillException());
 \end{Verbatim}
 
-4 行目の {\tt get} によりサーバからデータを取得しているが，{\tt get} 関数か
+4 行目の {\tt Thread.\linebreak[0]Http.\linebreak[0]get} によりサーバからデー
+タを取得しているが，{\tt Thread.\linebreak[0]Http.\linebreak[0]get} 関数か
 ら処理が帰ってくるのは通信がすべて終わったあとである．
 通信の間このスレッドの処理は一時的に停止したように見えるが，その間も他のス
 レッドは動き続けることができる．
@@ -637,8 +677,16 @@ notify} メソッドにより例外を発生させられることで終了させられることを期待し
   }
 \end{Verbatim}
 
-以上，本提案機構が提供すべき代表的な機能について説明した．
-次節ではこれらの実現方法について述べる．
+現在のところ，本提案機構は排他制御機能を提供してはいない．
+そのため，プログラマはユーザレベルで排他制御を記述しなければならない．
+しかし，多くの Ajax アプリケーションでは JavaScript はユーザインタフェース
+のみを担当しており，排他制御を必要とするような主たる処理のほとんどはサーバ
+側で実行されているのが現状である．
+そのため，実際の利用においては大きな問題にならないと考えられる．
+しかし，今後利用を進めた上で排他制御の必要性が認められれば，新たに導入する
+必要があるだろう．
+排他制御機能が必要であるのか，また必要であるならばどのような設計にすべきな
+のかは今後の課題である．
 
 
 
@@ -787,7 +835,7 @@ JavaScript での関数 (メソッド) コード実行中の {\tt this} 値は，関数を呼び
 そのため継続を表す関数を呼び出す際に {\tt this} が参照する値を覚えておかね
 ばならない．
 また，通常の継続とは別に例外発生時の継続を記憶しておく必要がある．
-それは \ref{設計} 節で述べたように，{\tt notify} メソッドを用いることで，ス
+それは \ref{API} 節で述べたように，{\tt notify} メソッドを用いることで，ス
 レッドの外部から例外を発生させることができるため，例外を発生させたスレッド
 が例外ハンドラにアクセスできるようにしておかなければならないためである．
 
@@ -845,7 +893,8 @@ JavaScript での関数 (メソッド) コード実行中の {\tt this} 値は，関数を呼び
 \end{Verbatim}
 
 \noindent
-これはトランポリン \cite{Trampolined} と呼ばれる．
+これはトランポリン \cite{Trampolined}，あるいはディスパッチ・ループ 
+\cite{Tarditi92no} と呼ばれる．
 コンテキストスイッチのためにこのトランポリンを抜けたてもなお呼び出すべき継
 続が残っている場合には，そのスレッドの実行はまだ終了していないので，実行再
 開に必要なコンテキストをどこかに保存しなければならない．
@@ -866,9 +915,22 @@ JavaScript での関数 (メソッド) コード実行中の {\tt this} 値は，関数を呼び
 から発行できるイベントがひとつ取り出され発行される (その結果，発行されたイ
 ベントのイベントハンドラが UI スレッド上で実行される) ので，スケジューリン
 グを行っていることに相当する．
-そのため実際のスケジューリング処理は，次のユーザ非公開メソッド {\tt standBy}
-によって各スレッドに 1 つずつ対応するようイベントをキューに登録することで，
-{\tt setTimeout} 関数の内部処理にすべて任せている．
+そのため実際のスケジューリング処理は，各スレッドに 1 つずつ対応するようイベ
+ントをキューに登録することで，{\tt setTimeout} 関数の内部処理にすべて任せて
+いる．
+従ってスレッドオブジェクトは，{\tt setTimeout} 関数の戻り値であるタイマを識
+別する整数値とコンテキストオブジェクトの組であり，次のようなデータ構造であ
+る．
+
+\begin{Verbatim}
+  {
+    context: コンテキストオブジェクト,
+    timerID: タイマ識別子
+  }
+\end{Verbatim}
+
+イベントの予約は，次に示すスレッドオブジェクトのユーザ非公開メソッド
+{\tt standBy} によって行われる．
 
 \begin{Verbatim}
   function standBy ( t ) {
@@ -973,15 +1035,8 @@ JavaScript での関数 (メソッド) コード実行中の {\tt this} 値は，関数を呼び
 
 コード変換器は JavaScript プログラムのソースを入力とし，スケジューラの期待
 するような形のプログラムのソースを出力するプログラムであるが，\ref{設計} 節
-で述べたようにこのコード変換を実行時に行えるようにする必要がある．
-JavaScript において関数は Function オブジェクトとして表現されるが，あらゆる
-オブジェクトがそうであるように Function オブジェクトもまた文字列化，つまり
-{\tt toString} メソッドを実装している．
-Function オブジェクトの {\tt toString} メソッドのデフォルトの実装は，その関
-数を実装しているコードを返すように標準仕様 \cite{ECMA262} で定められている．
-そのため実行時の JavaScript プログラムは，自分自身のソースコードを関数単位
-で文字列として手に入れることができる．
-これを利用し，コード変換は関数を単位として行う．
+で述べたように，コード変換は Function オブジェクトの性質を利用して関数単位
+で行う．
 そして変換した結果のソースコードを {\tt eval} で評価することで，スケジュー
 ラが期待するような動作をする関数を実行時に得ることができる．
 
@@ -1200,6 +1255,9 @@ function fib ( n ) {
 \end{center}
 \end{figure*}
 
+
+\subsection{コード変換例}
+
 \figref{コード変換の例}にコード変換の例を示す．
 まずは \figref{コード変換の例}(a) のプログラムを goto とラベルを用いた形に
 書き換える．
@@ -1268,7 +1326,7 @@ function fib ( n ) {
 
 
 
-\section{評価}
+\section{評価} \label{評価}
 
 \begin{figure*}[p]
 	\begin{center}
@@ -1284,21 +1342,23 @@ function fib ( n ) {
 
 		\begin{tabular}{cc}
 			\begin{minipage}{.48\textwidth}
-				\renewcommand{\baselinestretch}{0.75}\selectfont
+				\renewcommand{\baselinestretch}{0.7}\selectfont
 \begin{Verbatim}[frame=single]
 function getArticle (id, cont) {
  if (article[id]) {
   cont(article[id]);
  } else {
   new Ajax.Request(
-   "../article/?id=" + id,
-   {onSuccess : function (req) {
+   "../article/", {
+   method    : "POST",
+   postBody  : "id=" + id,
+   onSuccess : function (req) {
     var x, e;
     x = req.responseXML;
     e = x.getElementsByTagName("article");
     cont(new Article(e[0]));
-   }}
-  );
+   }
+  });
  }
 }
 
@@ -1330,7 +1390,9 @@ function getArticle (id) {
     return article[id];
   } else {
     var r, x, e;
-    r = get("../article/?id="+id);
+    r = Thread.Http.post(
+      "../article/", "id=" + id
+    );
     x = r.responseXML;
     e = x.getElementsByTagName("article");
     return new Article(e[0]);
@@ -1392,7 +1454,9 @@ Prototype の非同期通信ライブラリは XMLHttpRequest のラッパーとして構築され
 まずは \figref{先読み記述}(b) の提案機構を用いたプログラムから説明する．
 {\tt backgroundLoad} は読み込みたい記事の ID を配列で受け取り，それぞれに対
 して {\tt getArticle} を適用する．
-実際の通信処理はこの {\tt getArticle} の中で行われる．
+実際の通信処理はこの {\tt getArticle} の中で，{\tt Thread.Http.post} メソッ
+ドによって行われる．
+従って，各記事のデータを取得するごとに，1 回の HTTP 通信が行われる．
 {\tt backgroundLoad} では，記事のデータを取得したら，その子ノード記事に対し
 て {\tt backgroundLoad} を再帰的に適用していく．
 ツリー掲示板なので，再帰的にノードを辿ることでツリー全体を深さ優先で順に読
@@ -1412,15 +1476,6 @@ backgroundLoad} での配列に対する繰り返しが把握しづらくらっている．
 出し側へと通常通り通知される．
 このように，Prototype を用いた実装では \ref{Ajax プログラミングの問題点} 節であ
 げた問題が浮き彫りになっていることがわかる．
-
-次に提案機構の効果を定量的に示す．
-ツリー掲示板の 2 種類の実装それぞれについて，コードの行数と定義している関数
-の数を \tabref{プログラム行数と関数定義数の比較} に示した
-\footnote{ただし，GUI のためのコードは両者共通であるため，表の値
-から除外してある．}．
-これまでに述べたように，イベント駆動型の Ajax プログラムでは各イベントハン
-ドラが関数として定義され，また関数を渡し合うことで制御フローを記述している．
-そのため，関数の総数がプログラムの複雑度の目安となる．
 
 \begin{table}[tb]
 	\caption{プログラム行数と関数定義数の比較}
@@ -1449,24 +1504,53 @@ backgroundLoad} での配列に対する繰り返しが把握しづらくらっている．
 		\begin{tabular}{|c||r|r|r|r|r|r|}
 		\hline
 		                                              &
-		\multicolumn{2}{c|}{Mozilla FireFox 1.5.0.9}  &
-		\multicolumn{2}{c|}{Internet Explorer 6 SP2}  &
-		\multicolumn{2}{c|}{Opera 9.10}              \\
+		\multicolumn{2}{c|}{Mozilla FireFox 2.0.0.3}  &
+		\multicolumn{2}{c|}{Internet Explorer 7.0.5730.11}  &
+		\multicolumn{2}{c|}{Opera 9.20}              \\
 		\hline
 		  &  \multicolumn{1}{c|}{\hspace{1em}prime\hspace*{1em}}  &  \multicolumn{1}{c|}{\hspace{1em}fib\hspace*{1em}}
 		  &  \multicolumn{1}{c|}{\hspace{1em}prime\hspace*{1em}}  &  \multicolumn{1}{c|}{\hspace{1em}fib\hspace*{1em}}
 		  &  \multicolumn{1}{c|}{\hspace{1em}prime\hspace*{1em}}  &  \multicolumn{1}{c|}{\hspace{1em}fib\hspace*{1em}}  \\
 		\hline
 		\hline
-		提案機構使用    &  18.968  &  10.937  &  15.281  &  25.984  &  4.985  &  1.844  \\
+		提案機構使用    &  17.72  &  9.39  &  10.83  &  6.53  &  4.09  &  1.77  \\
 		\hline
-		提案機構未使用  &   0.056  &   0.167  &   0.081  &   0.599  &  0.075  &  0.020  \\ 
+		提案機構未使用  &   0.06  &  0.15  &   0.08  &  0.09  &  0.07  &  0.02  \\ 
 		\hline
-		使用 / 未使用   &     339  &      66  &     189  &      43  &     66  &     92  \\
+		使用 / 未使用   &    292  &    61  &    144  &    69  &    59  &    98  \\
 		\hline
 		\end{tabular}
 	\end{center}
 \end{table*}
+
+\begin{table*}[t]
+	\caption{記事データの読み込みに要した時間 (単位:秒)}
+	\ecaption{Required time to load articles (in seconds)}
+	\label{マクロベンチ}
+	\begin{center}
+		\small
+		\begin{tabular}{|c||r|r|r|}
+		\hline
+		                      &  Mozilla Firefox 2.0.0.3  &  Internet Explorer 7.0.5730.11  &  Opera 9.20        \\
+		\hline
+		提案機構              &  65.76 $\pm$ 0.13         &  10.92 $\pm$ 0.10               &  65.81 $\pm$ 0.15  \\
+		\hline
+		Prototype             &  65.42 $\pm$ 0.06         &  9.55 $\pm$ 0.12                &  65.66 $\pm$ 0.12  \\
+		\hline
+		提案機構 / Prototype  &  1.005                    &  1.143                          &  1.002             \\
+		\hline
+		\end{tabular}
+	\end{center}
+\end{table*}
+
+次に提案機構の効果を定性的に示す．
+ツリー掲示板の 2 種類の実装それぞれについて，コードの行数と定義している関数
+の数を \tabref{プログラム行数と関数定義数の比較} に示した
+\footnote{ただし，GUI のためのコードは両者共通であるため，表の値
+から除外してある．}．
+これまでに述べたように，イベント駆動型の Ajax プログラムでは各イベントハン
+ドラが関数として定義され，また関数を渡し合うことで制御フローを記述している．
+そのため，関数の総数がプログラムの複雑度の目安となる．
 
 まず，行数については大きな差異はない．
 これは本提案機構が実装の再利用をするためのものではないことを考えれば，当然
@@ -1490,7 +1574,6 @@ while 文によるループである．
 測定に用いた環境は，CPU が Pentium 4 3GHz，メモリは 1 GB，OS は Windows XP
 Professional である．
 \tabref{マイクロベンチ} に測定結果を示す．
-
 全体的に 43 倍から 339 倍のオーバヘッドが観測されている．
 処理系によって結果が異なるため一概には云えないが，概ね while ループに対する
 オーバヘッドが大きいと考えられる．
@@ -1499,30 +1582,19 @@ return と関数呼び出しに書き換えられるため，これによる速度低下が大きく出てい
 ると推測される．
 
 実際は，本提案機構は主に非同期通信が必要となるプログラムで使用されることを
-想定しており，上のオーバヘッドは通信遅延に比べて十分に小さい．
-それを確認するため，\ref{定性的評価} 節で挙げたツリー掲示板を用いて全 299 
-件，計 110KB の記事データをバックグラウンドで読み込むのに要する時間を測定し
-た．
-その結果を \tabref{マクロベンチ} に示す．
-表のように，提案機構による差は誤差に隠れて見えなくなっている．
+想定しており，上のオーバヘッドは通信遅延に比べて十分に小さいことが予想される．
+\ref{定性的評価} 節で挙げたツリー掲示板を用いて，記事データをバックグラウン
+ドで読み込むのに要する時間を測定することで，そのことを確認した．
+評価に用いた記事データは全 303 件，計 807KB で，各記事の大きさは 355 バイト
+から 30KB まで様々であり，その平均サイズは 2665 バイトである．
+クライアント機として前述の PC を，サーバ機として CPU Pentium M 1.2GHz，メモ
+リ 512MB，OS Windows XP Professional の PC を用いて，2 者を 100Mbps 
+Ethernet で接続して測定を行った．
+結果を \tabref{マクロベンチ} に示す．
+表のように，提案機構によるオーバヘッドは大きい場合でも 15\% 未満に留まって
+いる．
 そのため，実用上は提案機構のオーバヘッドが深刻な問題になることは少ないと考
 えられる．
-
-\begin{table}[tb]
-	\caption{記事データの読み込みに要した時間 (単位:秒)}
-	\ecaption{Required time to load articles (in seconds)}
-	\label{マクロベンチ}
-	\begin{center}
-		\small
-		\begin{tabular}{|l||c|}
-		\hline
-		Prototype を用いた実装  &  22.7 $\pm$ 1.4   \\
-		\hline
-		提案機構を用いた実装    &  22.3 $\pm$ 1.1   \\
-		\hline
-		\end{tabular}
-	\end{center}
-\end{table}
 
 
 

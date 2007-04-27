@@ -12,10 +12,6 @@ Danvy, O. and Filinski, A.: Abstracting control, {\em LFP '90: Proceedings of
 \bibitem{ECMA262}
 ECMA: {\em ECMAScript Language Specification}, third edition (2000).
 
-\bibitem{Flanagan}
-Flanagan, D.: {\em JavaScript: The Definitive Guide, 5th edition}, O'Reilly \&
-  Associates, Inc., Sebastopol, CA, USA (2006).
-
 \bibitem{Trampolined}
 Ganz, S.~E., Friedman, D.~P. and Wand, M.: Trampolined style, {\em ICFP '99:
   Proceedings of the fourth ACM SIGPLAN international conference on Functional
@@ -23,7 +19,7 @@ Ganz, S.~E., Friedman, D.~P. and Wand, M.: Trampolined style, {\em ICFP '99:
 
 \bibitem{Ajax}
 Garrett, J.~J.: Ajax: A New Approach to Web Applications (2005).
-\newblock http://\linebreak[0]www.adaptivepath.\linebreak[0]com/\linebreak[0]publications/\linebreak[0]essays/\linebreak[0]archives/\linebreak[0]000385.\linebreak[0]php.
+\newblock http://\linebreak[0]www.\linebreak[0]adaptivepath.\linebreak[0]com/\linebreak[0]publications/\linebreak[0]essays/\linebreak[0]archives/\linebreak[0]000385.\linebreak[0]php.
 
 \bibitem{RABBIT}
 Guy L.~Steele, J.: Rabbit: A Compiler for Scheme, Technical report, Cambridge,
@@ -37,7 +33,7 @@ Li, P. and Zdancewic, S.: Advanced control flow in Java card programming, {\em
 
 \bibitem{XMLHttpRequest}
 Microsoft: {\em XMLHttpRequest Object} (2007).
-\newblock http://\linebreak[0]msdn2.\linebreak[0]microsoft.\linebreak[0]com/\linebreak[0]en-us/\linebreak[0]library/\linebreak[5]ms535874.aspx.
+\newblock http://\linebreak[0]msdn2.\linebreak[0]microsoft.\linebreak[0]com/\linebreak[0]en-us/\linebreak[0]library/\linebreak[5]ms535874.\linebreak[0]aspx.
 
 \bibitem{Rhino}
 mozilla.org: Rhino: JavaScript for Java (2006).
@@ -52,6 +48,11 @@ Shivers, O.: Continuations and threads: Expressing machine concurrency directly
 Stephenson, S.: Prototype Javascript Library easing the development of dynamic
   web applications (2006).
 \newblock http://\linebreak[0]www.\linebreak[0]prototypejs.\linebreak[0]org/.
+
+\bibitem{Tarditi92no}
+Tarditi, D., Lee, P. and Acharya, A.: No Assembly Required: Compiling Standard
+  {ML} to {C}, {\em ACM Letters on Programming Languages and Systems},  Vol.~1,
+  No.~2, pp.\ 161--177 (1992).
 
 \bibitem{Wand}
 Wand, M.: Continuation-based multiprocessing, {\em LFP '80: Proceedings of the
