@@ -19,11 +19,17 @@ Ganz, S.~E., Friedman, D.~P. and Wand, M.: Trampolined style, {\em ICFP '99:
 
 \bibitem{Ajax}
 Garrett, J.~J.: Ajax: A New Approach to Web Applications (2005).
-\newblock http://\linebreak[0]www.\linebreak[0]adaptivepath.\linebreak[0]com/\linebreak[0]publications/\linebreak[0]essays/\linebreak[0]archives/\linebreak[0]000385.\linebreak[0]php.
+\newblock
+  http\linebreak[0]:\linebreak[0]//\linebreak[0]www\linebreak[0].\linebreak[0]adaptivepath\linebreak[0].\linebreak[0]com\linebreak[0]/\linebreak[0]publications\linebreak[0]/\linebreak[0]essays\linebreak[0]/\linebreak[0]archives\linebreak[0]/\linebreak[0]000385\linebreak[0].\linebreak[0]php.
 
 \bibitem{RABBIT}
-Guy L.~Steele, J.: Rabbit: A Compiler for Scheme, Technical report, Cambridge,
-  MA, USA (1978).
+Guy L.~Steele, J.: RABBIT: A Compiler for SCHEME, Technical Report\ AI Lab
+  Technical Report AITR-474, MIT AI Lab (1978).
+
+\bibitem{GHC}
+Jones, S. L.~P., Hall, C., Hammond, K. and Partain, W.: The Glasgow Haskell
+  compiler: a technical overview, {\em Proceedings of Joint Framework for
+  Information Technology Technical Conference}, pp.\ 249--257 (1993).
 
 \bibitem{JavaCard}
 Li, P. and Zdancewic, S.: Advanced control flow in Java card programming, {\em
@@ -33,11 +39,13 @@ Li, P. and Zdancewic, S.: Advanced control flow in Java card programming, {\em
 
 \bibitem{XMLHttpRequest}
 Microsoft: {\em XMLHttpRequest Object} (2007).
-\newblock http://\linebreak[0]msdn2.\linebreak[0]microsoft.\linebreak[0]com/\linebreak[0]en-us/\linebreak[0]library/\linebreak[5]ms535874.\linebreak[0]aspx.
+\newblock
+  http:\linebreak[0]//\linebreak[0]msdn2\linebreak[0].\linebreak[0]microsoft\linebreak[0].\linebreak[0]com\linebreak[0]/\linebreak[0]en-us\linebreak[0]/\linebreak[0]library\linebreak[0]/\linebreak[5]ms535874\linebreak[0].\linebreak[0]aspx.
 
 \bibitem{Rhino}
 mozilla.org: Rhino: JavaScript for Java (2006).
-\newblock http://\linebreak[0]www.\linebreak[0]mozilla.\linebreak[0]org/\linebreak[0]rhino/.
+\newblock
+  http\linebreak[0]:\linebreak[0]//\linebreak[0]www\linebreak[0].\linebreak[0]mozilla\linebreak[0].\linebreak[0]org\linebreak[0]/\linebreak[0]rhino/.
 
 \bibitem{Shivers}
 Shivers, O.: Continuations and threads: Expressing machine concurrency directly
@@ -47,7 +55,8 @@ Shivers, O.: Continuations and threads: Expressing machine concurrency directly
 \bibitem{Prototype}
 Stephenson, S.: Prototype Javascript Library easing the development of dynamic
   web applications (2006).
-\newblock http://\linebreak[0]www.\linebreak[0]prototypejs.\linebreak[0]org/.
+\newblock
+  http\linebreak[0]:\linebreak[0]//\linebreak[0]www\linebreak[0].\linebreak[0]prototypejs\linebreak[0].\linebreak[0]org/.
 
 \bibitem{Tarditi92no}
 Tarditi, D., Lee, P. and Acharya, A.: No Assembly Required: Compiling Standard
@@ -58,5 +67,10 @@ Tarditi, D., Lee, P. and Acharya, A.: No Assembly Required: Compiling Standard
 Wand, M.: Continuation-based multiprocessing, {\em LFP '80: Proceedings of the
   1980 ACM conference on LISP and functional programming}, New York, NY, USA,
   ACM Press, pp.\ 19--28 (1980).
+
+\bibitem{OPA}
+八杉昌宏，馬谷誠二，鎌田十三郎，田畑悠介，伊藤智一，小宮常康，湯淺太一：オブジェクト指向並列言語OPAのためのコード生成手法，情報処理学会論文誌:
+  プログラミング, Vol. 42, No. SIG 11 (PRO 12), pp. 1--13, Nov
+  2001，情報処理学会，pp.\ 1--13 (2001).
 
 \end{thebibliography}
