@@ -19,8 +19,8 @@ Ganz, S.~E., Friedman, D.~P. and Wand, M.: Trampolined style, {\em ICFP '99:
 
 \bibitem{Ajax}
 Garrett, J.~J.: Ajax: A New Approach to Web Applications (2005).
-\newblock
-  http\linebreak[0]:\linebreak[0]//\linebreak[0]www\linebreak[0].\linebreak[0]adaptivepath\linebreak[0].\linebreak[0]com\linebreak[0]/\linebreak[0]publications\linebreak[0]/\linebreak[0]essays\linebreak[0]/\linebreak[0]archives\linebreak[0]/\linebreak[0]000385\linebreak[0].\linebreak[0]php.
+\newblock {\tt
+  http\linebreak[0]:\linebreak[0]//\linebreak[0]www\linebreak[0].\linebreak[0]adaptivepath\linebreak[0].\linebreak[0]com\linebreak[0]/\linebreak[0]publications\linebreak[0]/\linebreak[0]essays\linebreak[0]/\linebreak[5]archives\linebreak[0]/\linebreak[0]000385\linebreak[0].\linebreak[0]php}.
 
 \bibitem{RABBIT}
 Guy L.~Steele, J.: RABBIT: A Compiler for SCHEME, Technical Report\ AI Lab
@@ -39,24 +39,24 @@ Li, P. and Zdancewic, S.: Advanced control flow in Java card programming, {\em
 
 \bibitem{XMLHttpRequest}
 Microsoft: {\em XMLHttpRequest Object} (2007).
-\newblock
-  http:\linebreak[0]//\linebreak[0]msdn2\linebreak[0].\linebreak[0]microsoft\linebreak[0].\linebreak[0]com\linebreak[0]/\linebreak[0]en-us\linebreak[0]/\linebreak[0]library\linebreak[0]/\linebreak[5]ms535874\linebreak[0].\linebreak[0]aspx.
+\newblock {\tt
+  http:\linebreak[0]//\linebreak[0]msdn2\linebreak[0].\linebreak[0]microsoft\linebreak[0].\linebreak[0]com\linebreak[0]/\linebreak[0]en-us\linebreak[0]/\linebreak[0]library\linebreak[0]/\linebreak[0]ms535874\linebreak[0].\linebreak[0]aspx}.
 
 \bibitem{Rhino}
 mozilla.org: Rhino: JavaScript for Java (2006).
-\newblock
-  http\linebreak[0]:\linebreak[0]//\linebreak[0]www\linebreak[0].\linebreak[0]mozilla\linebreak[0].\linebreak[0]org\linebreak[0]/\linebreak[0]rhino/.
+\newblock {\tt
+  http\linebreak[0]:\linebreak[0]//\linebreak[0]www\linebreak[0].\linebreak[0]mozilla\linebreak[0].\linebreak[0]org\linebreak[0]/\linebreak[0]rhino/}.
 
 \bibitem{Shivers}
 Shivers, O.: Continuations and threads: Expressing machine concurrency directly
   in advanced languages, {\em Proceedings of the Second ACM SIGPLAN Workshop on
-  Continuations}, New York, NY, USA, ACM Press (1997).
+  Continuations}, New York, NY, USA, ACM Press, pp.\ 2--1---2--15 (1997).
 
 \bibitem{Prototype}
 Stephenson, S.: Prototype Javascript Library easing the development of dynamic
   web applications (2006).
-\newblock
-  http\linebreak[0]:\linebreak[0]//\linebreak[0]www\linebreak[0].\linebreak[0]prototypejs\linebreak[0].\linebreak[0]org/.
+\newblock {\tt
+  http\linebreak[0]:\linebreak[0]//\linebreak[0]www\linebreak[0].\linebreak[0]prototypejs\linebreak[0].\linebreak[0]org/}.
 
 \bibitem{Tarditi92no}
 Tarditi, D., Lee, P. and Acharya, A.: No Assembly Required: Compiling Standard

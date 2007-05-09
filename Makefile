@@ -7,7 +7,8 @@ thesis.dvi: thesis.tex  \
 
 thesis.bbl: references.bib
 	platex thesis
-	bibtex thesis
+	jbibtex thesis
+	perl del_null_comments.pl thesis.bbl
 
 thesis.pdf: thesis.dvi                \
             UI-thread-image-a.eps     \
