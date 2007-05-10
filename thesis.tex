@@ -77,7 +77,7 @@ popular Web browsers; (2) it provides preemptive scheduling; (3) it provides
 object-oriented API.
 The proposed system converts JavaScript programs written in 
 multithreaded-style into those in continuation-based style that are 
-executable on existing systems, and then, executes them concurrently on a 
+executable on existing systems, and then executes them concurrently on a 
 runtime-library called thread-scheduler.
 To see the effectiveness of the library, we implemented an Ajax application
 using the library.
@@ -143,9 +143,9 @@ Ajax アプリケーションが普及した背景として，ブラウザ間の互換性が高まったこと
 じたプログラムであるため，既存の JavaScript 処理系で実行可能である．
 これにより特定のブラウザに依存しない可搬性を達成した．
 
-本論文の構成は以下のとおり，まず第 2 節で Ajax とその中核技術である 
-JavaScript について簡単に説明しながら Ajax 開発を困難にしているその原因を明
-らかにする．
+本論文の構成は以下のとおり．
+まず第 2 節で Ajax とその中核技術である JavaScript について簡単に説明しなが
+ら，Ajax 開発を困難にしているその原因を明らかにする．
 続いて，第 3 節で提案機構であるマルチスレッドライブラリが満たすべき設計目標
 とその機能を，想定している使用法に基づきながら概説する．
 次に第 4 節でその目標をどのようにして達成するのか，提案機構の実現方法につい
@@ -528,9 +528,9 @@ Function オブジェクトの {\tt toString} メソッドのデフォルトの実装は，その関
 で文字列として手に入れることができる．
 これを利用し，コード変換は関数を単位として行うこととした．
 
-実行時のコード変換は次節で述べる {\tt create} メソッド，あるいは {\tt compile}
-メソッドに引数として渡された関数のみを行い，コード変換対象の関数が呼んでい
-る関数を更に芋づる式に変換することはしない．
+実行時のコード変換は，次節で述べる {\tt create} メソッド，あるいは
+{\tt compile} メソッドに引数として渡された関数のみを行い，コード変換対象の
+関数が呼んでいる関数を更に芋づる式に変換することはしない．
 その第 1 の理由としてはまず，組み込み関数として提供される関数 (たとえば入出
 力関数など) は JavaScript では記述することができないため，そもそもコード変
 換ができないからである．
@@ -586,9 +586,10 @@ Function オブジェクトの {\tt toString} メソッドのデフォルトの実装は，その関
 
 本提案機構がライブラリとして提供する API の一覧を \tabref{公開メソッド一覧}
 に示す．
+これらはすべて Thread コンストラクタに定義されている．
 ここで {\tt Thread.Http.get} と {\tt Thread.Http.post} は UI スレッドをブロ
 ックしない通信用 API で，\ref{JavaScript でのサーバとの通信} 節で述べた 
-XMLHttpRequest の代わりに使うものである．
+XMLHttpRequest のかわりに使うものである．
 
 以下に実際に提案ライブラリを用いて記述したプログラムを見ながら， API と提供し
 ている機能について簡単に述べる．
