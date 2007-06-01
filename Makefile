@@ -11,12 +11,13 @@ thesis.bbl: references.bib
 	perl del_null_comments.pl thesis.bbl
 
 thesis.pdf: thesis.dvi                \
+            divide.eps                \
+            execution-image.eps       \
+            objects-relationship.eps  \
+            screenshot_bbs.eps        \
+            system-overview.eps       \
             UI-thread-image-a.eps     \
             UI-thread-image-b.eps     \
             UI-thread-image-c.eps     \
-            UI-thread-image-d.eps     \
-            divide.eps                \
-            objects-relationship.eps  \
-            screenshot_bbs.eps        \
-            system-overview.eps
+            UI-thread-image-d.eps
 	dvipdfmx thesis
