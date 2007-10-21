@@ -1,67 +1,39 @@
+%\documentclass{sigplanconf}
 \documentclass{ipsjpapers}
 
 \usepackage{fancyvrb}
 \usepackage{graphicx}
 
-\setcounter{巻数}{48}   % 2007
-\transaction{PRO}{0}{34}% PRO 34
-\受付{19}{1}{22}
-\採録{19}{8}{01}
-
-%\copyrightnotice{情報処理学会プログラミング研究会 発表資料  2007年3月22日}
-%\transaction{PRO}{0}{0}
-
 
 \begin{document}
 
+%\authorpermission
+%\CopyrightYear{2007} 
+
+%\title{JavaScript Multithread Framework for Asynchronous Processing
+%       \titlenote{This work is partially assisted by Exploratory Software Project 2006 from IPA (Information-technology Promotion Agency, Japan).}}
+
+%\authorinfo{Daisuke Maki}
+%           {Graduate School of Electro-Communications \\
+%            The University of Electro-Communications}
+%           {maki@ipl.cs.uec.ac.jp}
+%\authorinfo{Hideya Iwasaki}
+%           {Department of Computer Science \\
+%            The University of Electro-Communications}
+%           {iwasaki@cs.uec.ac.jp}
+
 % 和文タイトル
-\title{非同期処理のための\\ JavaScript マルチスレッドフレームワーク}
-% 英文タイトル
-\etitle{JavaScript Multithread Framework for Asynchronous Processing}
+\title{JavaScript Multithread Framework for Asynchronous Processing}
 
 % 所属ラベルの定義 (和文と英文は「\\ 」で区切ってください)
-\affilabel{UECGS}{電気通信大学電気通信学研究科\\
-Graduate School of Electro-Communications, The University of Electro-Communications}
-\affilabel{UEC}{電気通信大学情報工学科\\
-Department of Computer Science, The University of Electro-Communications}
+\affilabel{UECGS}{Graduate School of Electro-Communications, The University of Electro-Communications}
+\affilabel{UEC}{Department of Computer Science, The University of Electro-Communications}
 
 % 和文氏名 
-\author{牧 大介\affiref{UECGS}\and
-	岩崎 英哉\affiref{UEC}}
-% 英文氏名
-\eauthor{Daisuke Maki\affiref{UECGS}\and
+\author{Daisuke Maki\affiref{UECGS}\and
 	Hideya Iwasaki\affiref{UEC}}
 
-% 連絡先（投稿時に必要．製版用では無視される．）
-\contact{牧 大介 \\
-〒182-8585 \\
-東京都調布市調布ヶ丘 1-5-1 電気通信大学 情報工学科 西9号館 5階 519号室 \\
-Tel: (042)443-5336 \\
-E-mail: maki@ipl.cs.uec.ac.jp}
 
-
-% 和文発表概要 (600字程度)
-\begin{abstract}
-Ajax は Web 開発の世界で普及したが，一方で Ajax 開発が従来の Web 開発に比べ
-て非常に困難であることがよく知られている．
-その理由として，Ajax 開発においては複雑な非同期処理を 1 つのスレッドの上に
-すべて記述しなければならない点，JavaScript では非同期通信をイベント駆動型で
-しか記述できないため，制御フローの記述が困難である点が挙げられる．
-上の問題を解決するため，本論文では JavaScript のマルチスレッドライブラリを
-提案する．
-提供するライブラリの特徴としては，(1) 代表的な複数の Web ブラウザで可搬性が
-あること，(2) プリエンプティブなスレッド切り替えが可能であること，(3) オブ
-ジェクト指向で API を提供すること，がある．
-提案機構では，マルチスレッド・スタイルで記述された JavaScript プログラムを
-継続ベースの並行処理を応用して既存の処理系で実行可能な JavaScript プログラ
-ムへと変換し，この変換済みプログラムを実行時ライブラリであるスレッド・スケ
-ジューラの上で並行実行する．
-そして実際に Ajax アプリケーションを記述することで，提案機構の有効性を確か
-めた．
-提案機構にはオーバヘッドがあるが，Ajax アプリケーションおける通信遅延に比べ
-ると十分に小さいため，実用上は大きな問題にはならないと考えられる．
-\end{abstract}
-% 英文発表概要 (200ワード程度)
 \begin{eabstract}
 Although Ajax is widely used in the development of Web applications, it is
 well known that Ajax development is much more difficult than traditional 
@@ -85,206 +57,187 @@ The overhead of the converted programs is not a serious problem in practice
 because the overhead is smaller enough than communication delay of Ajax 
 applications.
 \end{eabstract}
-
-% 表題などの出力
 \maketitle
 
 
 
-% 本文
+\section{Introduction}
 
-% しばり文句 (IPAからの注文)
-\footnotetext{\\ 本研究の一部は，情報処理推進機構 (IPA) 2006年度下期未踏ソ
-フトウェア創造事業の支援を受けて開発を行っている．}
+Though Ajax applications such as Google Maps have become widely recognized,
+it is also well known that Ajax application development is extremely 
+difficult. There are two main reasons for this difficulty: (1) applications
+that require complex user interaction must be developed in a single-threaded
+execution environment, and (2) asynchronous communication in JavaScript can
+be programmed only in event driven style, which causes control flow 
+difficulty. The JavaScript thread model, which is a preemptive single-thread
+environment, creates both of these difficulties.
 
-\section{はじめに}
-
-Google Maps に代表される Ajax アプリケーションが広く認知されるように
-なったが，一方で Ajax アプリケーションの開発は非常に困難であることがよく知
-られている．
-その理由として第 1 に，1 つしかスレッドがない実行環境の上で高度なユーザイン
-タラクションを求められるアプリケーションを実装しなければならないという問題
-がある．
-第 2 の理由として，JavaScript では非同期通信をイベント駆動型でしか記述でき
-ないため，制御フローの記述が困難である点も挙げられる．
-これらはどちらも，ノンプリエンプティブなシングルスレッド環境であるという 
-JavaScript のスレッドモデルに起因している．
-
-本研究ではこの問題を解決するために，JavaScript でマルチスレッドプログラミン
-グを利用することを提案し，JavaScript にマルチスレッドプログラミング環境を提
-供するライブラリを実装した．
-このライブラリは次のような特徴を持っている．
+In order to solve this problem, in this research we propose the use of 
+multithreaded programming to JavaScript programmers, and have provided a 
+library that provides a multithreaded environment in JavaScript. This library
+has the following characteristics.
 
 \begin{itemize}
-\item JvaScriptの処理系には一切手を加えておらず，JavaScript で記述したライブラリである．
-\item 代表的な Web ブラウザ間での可搬性を有する．
-\item プリエンプティブなスレッド切り替えが可能である．
-\item オブジェクト指向の API を持つ．
+\item Written in JavaScript, and no modifications have been made to the JavaScript implementation
+\item Portable among popular Web browsers
+\item Provides preemptive scheduling
+\item Provides object-oriented API
 \end{itemize}
 
-Ajax アプリケーションが普及した背景として，ブラウザ間の互換性が高まったこと
-で様々なブラウザの上で実行可能になったということがある．
-これを踏まえ，本提案機構の設計では，実際に Ajax 開発に利用できるようにする
-ためにブラウザ間での可搬性に重点をおいた．
-その結果，特定の処理系に手を入れることはせず，コード変換を用いることで，既
-存の処理系で利用可能なライブラリとして実装している．
+The widespread popularity of Ajax is due to the increased compatibility 
+between Web browsers, which has made it possible for Ajax applications to 
+be executed on a variety of Web browsers. Considering this, our proposed 
+system design places importance on portability among Web browsers to ensure
+that the system can be used in actual Ajax development. As a result, instead
+of relying on specialized systems, we use code conversion to make the library
+available on existing systems. The code conversion involves rewriting 
+JavaScript programs written in multithreaded style into regular JavaScript
+programs that are executable on existing systems. This rewrite uses 
+continuation-based concurrency\cite{Shivers,Wand}. More specifically, the 
+operation involves dividing the program into small sections, and inserting code in 
+between that performs a type of context switch. At that time, in order to 
+explicitly preserve control flow, it uses continuation-passing style\cite{Appel}. It 
+also uses trampolined style\cite{Trampolined} to achieve preemptive scheduling. In this way
+the converted program behaves as if it is running concurrently on multiple
+threads. In addition, the converted program is executable on existing 
+JavaScript systems because it is compliant with standard JavaScript 
+specifications\cite{ECMA262}. Thus, the program is not dependent on a specific Web browser
+and can achieve portability.
 
-コード変換ではマルチスレッドのプログラミングスタイルで記述された JavaScript
-プログラムを，既存の処理系で実行できる通常の JavaScript プログラムへと書き
-換える．
-この書き換えでは継続ベースの並行処理 \cite{Shivers,Wand} を応用している．
-具体的な作業はプログラムを細かく分割してその間にコンテキストスイッチをする
-ようなコードを挿入することであるが，その際，制御フローを明示的に保存するた
-めに継続渡し形式 \cite{Appel} を，プリエンプティブなスケジューリングを実現
-するためにトランポリン\cite{Trampolined} を利用している．
-こうして変換されたプログラムは，複数のスレッドの上で並行に動作しているよう
-に振舞う．
-また，変換されたプログラム自体が JavaScript の標準仕様 \cite{ECMA262} に準
-じたプログラムであるため，既存の JavaScript 処理系で実行可能である．
-これにより特定のブラウザに依存しない可搬性を達成した．
-
-本論文の構成は以下のとおり．
-まず第 2 節で Ajax とその中核技術である JavaScript について簡単に説明しなが
-ら，Ajax 開発を困難にしているその原因を明らかにする．
-続いて，第 3 節で提案機構であるマルチスレッドライブラリが満たすべき設計目標
-とその機能を，想定している使用法に基づきながら概説する．
-次に第 4 節でその目標をどのようにして達成するのか，提案機構の実現方法につい
-て述べる．
-第 5 節で，実装した提案機構のプロトタイプを用いて実際に Ajax アプリケーショ
-ンを記述することで，その有効性について議論する．
-第 6 節では，本研究の提案手法が参考にしている既存研究について，また他分野で
-の関連する研究を紹介する．
-最後に，第 7 節で本論文をまとめ，今後の課題について述べる．
-
+This paper is organized as follows. In Section 2, while simply explaining 
+Ajax and its core technology JavaScript, we will clarify the factors 
+contributing to the difficulty of Ajax application development. In Section
+3, we discuss the design objectives and functions that the proposed system,
+the multithreaded library, should achieve. We also give an overview of the
+proposed system based on the assumed application usage. Section 4 will 
+explain how those objectives will be achieved, and the method in which the
+proposed system can be implemented. In Section 5, we will actually write an
+Ajax application with the proposed system prototype and discuss its 
+effectiveness. Section 6 will introduce existing research that our proposed
+method references, as well as related research from other fields. Finally,
+Section 7 includes a summary and discusses future challenges.
 
 
-\section{JavaScript と Ajax}
+
+\section{JavaScript and Ajax}
 
 \subsection{JavaScript}  \label{JavaScript}
 
-JavaScript は Web ページ中で動的なコンテンツを記述するために開発さ
-れたオブジェクト指向言語である．そもそもは Netscape Navigator に組み込まれ
-たスクリプト言語を指すものだが，本論文では Web ブラウザに組み込まれている 
-ECMAScript 3rd edition\cite{ECMA262} に準ずる言語を指すものとする．
+JavaScript is an object-oriented programming language developed to write 
+dynamic contents within a Webpage. Usually JavaScript refers to the scripting
+language included in Netscape Navigator, but this paper uses the term to 
+refer to programming languages included in Web browsers that adhere to the
+ECMAScript 3rd edition\cite{ECMA262} standard.
 
-Web ブラウザにおいては，すべての JavaScript の処理を 1本のスレッドの上で行
-う．
-このスレッドは Web ブラウザのユーザインタフェースを構築しているスレッドで，
-UI スレッドと呼ばれる．
-通常 JavaScript プログラムは，マウスクリックなどのイベントに対応するイベン
-トハンドラとして呼び出され，１つずつ UI スレッドの上でノンプリエンプティブ
-に実行される．
-また，イベントハンドラが実行されている間は他のイベントが割り込むことはでき
-ないような処理系となっている．
+The Web browser performs all JavaScript processing on a single thread. This
+is the thread that builds the Web browsers user interface, and so is called
+the UI-thread. Normally JavaScript programs are called as event handlers when
+mouse clicks or other events occur. Each individual event handler is then 
+executed non-preemptively on the UI-thread. The system is such that while 
+one event handler is being executed, no other events can be executed at the
+same time, nor can they interrupt the event handler currently being executed.
 
 \begin{figure}[tb]
 \begin{center}
 \footnotesize
 \includegraphics[scale=0.349]{UI-thread-image-a.eps}
 \begin{center}\footnotesize
-(a) タイムアウトイベントを予約
+(a) Set timeout event
 \end{center}
 \vspace{0.5em}
 \includegraphics[scale=0.349]{UI-thread-image-b.eps}
 \begin{center}\footnotesize
-(b) マウスイベントのハンドラを実行
+(b) Execute handler fot mouse click
 \end{center}
 \vspace{0.5em}
 \includegraphics[scale=0.349]{UI-thread-image-c.eps}
 \begin{center}\footnotesize
-(c) タイムアウトを予約した時間に到達
+(c) Arrived at the time of timeout
 \end{center}
 \vspace{0.5em}
 \includegraphics[scale=0.349]{UI-thread-image-d.eps}
 \begin{center}\footnotesize
-(d) タイムアウトイベントのハンドラを実行
+(d) Execute the handler for timeout event
 \end{center}
-\caption{実行時の UI スレッドイメージ}
-\ecaption{Image of runtime UI-thread}
-\label{実行時の UI スレッドイメージ}
+\caption{Image of runtime UI-thread}
+\label{Image of runtime UI-thread}
 \end{center}
 \end{figure}
 
-たとえば，タイムアウトイベントとマウスイベントが起こるような JavaScript プ
-ログラムを実行した場合の UI スレッドの状態を考えてみる．
-まずプログラムがタイムアウトイベントを予約して一旦終了したところが
-\figref{実行時の UI スレッドイメージ}(a) である．
-JavaScript においてタイムアウトを設定するには組み込み関数 {\tt setTimeout}
-を用いる．
-これは第一引数にイベントハンドラとして呼び出すべき関数，第二引数にタイムア
-ウトまでの時間をミリ秒単位で指定し，予約されたタイマの識別子を表す整数値を
-返す．
-ここでタイムアウトの前に，ユーザのマウスクリックによってマウスクリックのイ
-ベントハンドラである {\tt onMouseClick} が実行されると
-\figref{実行時の UI スレッドイメージ}(b) のようになる．
-この {\tt onMouseClick} が処理を終了するまでに，\figref{実行時の UI スレッ
-ドイメージ}(c) のように，先に予約したタイムアウトの時間になってしまったとし
-ても，本来イベントが発生すべき時間にイベントは発行されない．
-これは上で述べたとおり，イベントハンドラが実行されている間は他のイベントを
-発行できないからである．
-実際にタイムアウトイベントが発行されるのは，
-\figref{実行時の UI スレッドイメージ}(d) のように {\tt onMouseClick} が処理
-を終えた後になってしまう．
-この例からわかるように，JavaScript でのイベントは Web ブラウザの内部的なキ
-ューに登録され，UI スレッドが空いている時に発行できるイベントを順次キューか
-ら取り出して発行させるような仕組みになっている．
+For example, consider the condition of the UI-thread when a JavaScript 
+program is executed, in which a timeout event and mouse event occur. Figure
+\ref{Image of runtime UI-thread}(a) shows the state in which the program timeout event has been scheduled,
+and the program has ended. In JavaScript, the built-in setTimeout function
+is used to set the timeout. This function takes a function to be called as
+an event handler as the first argument, and the time in milliseconds until
+the timeout will occur as the second argument. The function then returns the
+integer value representing the scheduled timer identifier. Here, before the
+timeout occurs, the users mouse-click causes the onMouseClick event handler
+to be executed and the condition becomes as shown in Figure \ref{Image of runtime UI-thread}(b). As shown
+in Figure \ref{Image of runtime UI-thread}(c), until this onMouseClick is finished processing, even if the
+time comes for the previously scheduled timeout to execute, the event will
+not occur at the time when it was originally intended. This is because, as
+previously mentioned, while one event handler is being executed, no other 
+events can be executed. The actual time the timeout event will be executed,
+is after the onMouseClick processing has been completed, as shown in Figure
+\ref{Image of runtime UI-thread}(d). This example illustrates that JavaScript events are registered in a 
+queue internal to the Web browser, and then, when the UI-thread is free, 
+executable events are taken and executed sequentially from the queues.
 
-UI スレッドがイベントハンドラを実行している間は他の処理が割り込むことができ
-ないという制約は，ユーザインタフェースの描画にも適用される．
-従って，時間のかかる処理などが長時間に渡って UI スレッドを占有し続けている
-と，ユーザからはブラウザ自身がフリーズしたように見えてしまう．
-典型的な例は次のような無限ループである．
+The constraint, in which while one event handler is being executed no other
+events can be executed or interrupt, also applies to the user interface 
+drawing. Therefore, when processing that takes a long time occupies the 
+UI-thread for an extended period of time, to the user it appears that the 
+Web browser has frozen. A typical example is an infinite loop such as the 
+one shown below.
 
 \begin{Verbatim}
   while ( 1 ) do_stuff();
 \end{Verbatim}
 
 \noindent
-このようなプログラムを実行すると，UI スレッドが解放されなくなり，
-ブラウザのフリーズを引き起こしてしまう．
-従って JavaScript プログラミングの上では，長時間にわたり UI スレッドを占有
-しないように注意を払いながらプログラミングを行う必要がある．
+When this type of program is executed, the UI-thread will not be freed, and
+the Web browser will freeze. Therefore, when writing JavaScript programs, 
+one must be sure not to create a situation in which the UI-thread will be 
+occupied for an extended period of time.
 
-しかし JavaScript は現在の処理を中断・再開するような命令を持っていない．
-そのため，UI スレッドを解放する方法は実行中のイベントハンドラからリターンして，
-完全に処理を終わらせることだけである．
-また，実行の再開は常にイベントハンドラが呼び出されることによって，関数の
-先頭から始まる．
-このために，UI スレッドを適宜解放しながら実行する JavaScript プログラムを作成
-することは容易ではない．
-実際，途中で UI スレッドを解放する必要があるような処理ではループ文や関数呼
-び出しのような多くの制御構文を用いることができないため，プログラマは非常に
-複雑な記述を強いられることになる．
-この制御フロー記述の問題は，\ref{Ajax プログラミングの問題点} 節で詳しく述
-べる．
+JavaScript does not have a command capable of suspending or restarting the
+current processing. Thus, the only way to free an occupied UI-thread is to
+return from the event handler that is being executed, and completely stop 
+processing entirely. Also, because the event handler constantly calls for 
+the restart of the execution, execution will start from the beginning of the
+function. For this reason, it is difficult to create JavaScript programs that
+execute while appropriately releasing UI-threads. In systems that actually
+require the release of UI-threads, unfortunately loop statements, function
+calls, or other control flow statements cannot be used, which forces the 
+programmer to write extremely complex code. This control-flow problem will
+be explained in detail in Section \ref{Ajax Programming Problems}.
 
 
 \subsection{Ajax}
 
-Ajax (Asynchronous JavaScript {\tt +} XML) \cite{Ajax} アプリケーションとは
-主にサーバと非同期に通信を行うような Web アプリケーションのことを指す．
+Ajax (Asynchronous JavaScript {\tt +} XML)\cite{Ajax} applications, are Web
+applications that communicate with the server asynchronously.
 
-従来の Web アプリケーションでは，サーバとの通信ができるのは，基本的にページ
-を遷移するときだけであり，ユーザによる入力の結果サーバとの通信が必要となれ
-ば，他のページへ遷移するか現在のページをリロードするなりして，ページ全
-体を読み直す必要があった．
-この手法では，ページを読み込んでいる間ユーザができることは，ただ待つことだ
-けである．
-そのため，頻繁に通信を必要とする種のアプリケーションではユーザ応答性が著し
-く低くならざるを得なかった．
+Traditional Web applications were basically only able to communicate with 
+the server at the time when the page was being loaded. If it were necessary
+to transfer results of user input to the server, the entire page had to be
+read again from scratch by accessing a page, or reloading the current page.
+With this method, the only thing the user could do while the webpage was 
+being loaded was wait. Therefore applications that required frequent data 
+transfer experienced extremely poor user response.
 
-これに対し Ajax アプリケーションでは JavaScript プログラム中から Web サーバ
-と通信する．
-このことで，ページ遷移を起こすことなく新たにデータを取得したり，送信したり
-することが可能となり，高いユーザ応答性を持つ Web アプリケーションを作成する
-ことが可能となった．
+On the other hand, Ajax applications communicate with the Web server from 
+JavaScript programs. By doing this, it is possible to send or receive new 
+data without reloading the webpage, and thus create Web applications with 
+excellent user response.
 
+\subsubsection{Server-communication on JavaScript}
+\label{Server-communication on JavaScript}
 
-\subsubsection{JavaScript でのサーバとの通信}
-\label{JavaScript でのサーバとの通信}
-
-JavaScript から Web サーバと通信を行うには組み込みオブジェクトである 
-XMLHttpRequest を用いる．基本的な使用法を \figref{XMLHttpRequest} に示す．
+In order to communicate from JavaScript to the Web server, the XMLHttpRequest
+object is used. The basic usage of XMLHttpRequest is shown in Figure 
+\ref{XMLHttpRequest}.
 
 \begin{figure}[tb]
 \renewcommand{\baselinestretch}{0.75}\selectfont
@@ -302,27 +255,26 @@ XMLHttpRequest を用いる．基本的な使用法を \figref{XMLHttpRequest} に示す．
 11: req.send(null); 
 \end{Verbatim}
 \renewcommand{\baselinestretch}{1}\selectfont
-\caption{XMLHttpRequest の使用例}
-\ecaption{Example of use of XMLHttpRequest}
+\caption{Example of use of XMLHttpRequest}
 \label{XMLHttpRequest}
 \end{figure}
 
-2 行目の {\tt open} メソッドの引数の意味はそれぞれ，HTTP リクエストのメソッ
-ド，URL，非同期通信を行うか否かを示すブール値である．
-ここで，第 3 引数は原則的に {\tt true} しか使用されない．何故ならば
-\ref{JavaScript} 節で述べたように，JavaScript を実行してい
-る間は UI スレッドが占有されてしまうため，同期通信ではサーバからのレスポン
-スを待っている間，ブラウザがフリーズしたようになってしまうからである．
-そのようなアプリケーションはユーザビリティの観点から好ましくないので，実際
-には非同期通信しか使用されない．
+The meanings of the arguments in the {\tt open} method on the second line are as
+follows: the HTTP request method, URL, and the {\tt true} or {\tt false} Boolean value
+that indicates whether or not asynchronous communications will be used. The
+third argument is essentially always set to true. The reason that the third
+argument is always set to true is because, as mentioned in section \ref{JavaScript}, the
+UI-thread is occupied while JavaScript is being executed. Therefore, while
+waiting for a server response in synchronous communications, it will appear
+that the Web browser has frozen. Applications of this nature are undesirable
+in terms of usability, so only asynchronous communications can be used.
 
-次に 3 行目で {\tt onreadystatechange} プロパティに関数を代入している．
-これにより XMLHttpRequest オブジェクトの readystatechange イベントに対応す
-るハンドラが登録される．
-このイベントは非同期通信を行っている間に，オブジェクトの状態が変わるたびに
-発行される．
-オブジェクトの現在の状態は {\tt readyState} プロパティで知ることができ，そ
-の値は以下のように割り当てられている \cite{XMLHttpRequest}．
+On line 3, a function has been assigned to the \\{\tt onreadystatechange} property.
+This registers the event handler for the XMLHttpRequest object's 
+readystatechange event. This event will be executed every time the object'
+s state changes during asynchronous communications. We can know the object
+'s current state via the {\tt readyState} property, and the values and the 
+corresponding states are assigned as shown below\cite{XMLHttpRequest}.
 
 \begin{tabular}{ll}
 0:  &  Uninitialized  \\
@@ -332,28 +284,25 @@ XMLHttpRequest を用いる．基本的な使用法を \figref{XMLHttpRequest} に示す．
 4:  &  Loaded  
 \end{tabular}
 
-最後に，11 行目にあるように {\tt send} メソッドを呼び出すことでサーバにリク
-エストを送信する．
-{\tt send} の引数は HTTP リクエストのボディだが，HTTP プロトコルの GET メソ
-ッドではリクエストボディが存在しないため，この場合は {\tt null} を渡してい
-る．この後，オブジェクトの状態が変わるたびに {\tt onreadystatechange} に設
-定したハンドラ関数が呼び出されることになる．
-上のプログラムではオブジェクトの状態が 4，すなわち読み込み終了 (Loaded) に
-なるまで待ち続け，読み込みが終了したらレスポンスステータスの値を確認し，正
-常なレスポンスであれば読み込んだ内容を，さもなければエラーを示す文字列を表
-示するようになっている．
+Finally, as can be seen in line 11, the request is sent to the server via 
+the {\tt send} method. The argument for {\tt send} is the HTTP request body, but in the
+HTTP GET method, the request body does not exist, so in this case the value
+that is passed is {\tt null}. Afterwards, every time the object state changes, the
+event handler function assigned to {\tt onreadystatechange} will be called. The 
+program described will wait until loading is complete and the object status
+becomes 4 (Loaded). After loading is finished, the response status value will
+be checked. If a valid response is confirmed, the loaded contents will be 
+displayed. Otherwise a character string indicating an error will be displayed.
 
+\subsubsection{Ajax Programming Problems}
+\label{Ajax Programming Problems}
 
-\subsubsection{Ajax プログラミングの問題点}
-\label{Ajax プログラミングの問題点}
-
-\figref{XMLHttpRequest} に示したように，Ajax アプリケーションにおける非同期
-通信はイベント駆動型で記述されている．
-これは，通信の結果を得るためには一度実行中のイベントハンドラを終了しなけれ
-ばならないということを意味する．
-実用的なアプリケーションプログラムでは１つの仕事を完了するために何度も通信
-を行う必要があるため，この方法では通信の前後でプログラムが分断されてしまう
-ことになる．
+As shown in Figure \ref{XMLHttpRequest}, the asynchronous communications used in Ajax 
+applications are written in an event driven style. This means that in order
+to get the communication results, the event handler being executed must first
+be stopped. Practical application programs must communicate multiple times
+to complete a single job, so using this method could cause the program to 
+be divided at each communication.
 
 \begin{figure}[tb]
 \renewcommand{\baselinestretch}{0.75}\selectfont
@@ -393,7 +342,7 @@ XMLHttpRequest を用いる．基本的な使用法を \figref{XMLHttpRequest} に示す．
 \end{Verbatim}
 \renewcommand{\baselinestretch}{1}\selectfont
 \begin{center}\footnotesize
-(a) 非同期通信を用いた記述
+(a) Implementation with asynchronous communication
 \end{center}
 \vspace{0.5em}
 
@@ -415,189 +364,189 @@ try {
 \end{Verbatim}
 \renewcommand{\baselinestretch}{1}\selectfont
 \begin{center}\footnotesize
-(b) 同期通信を用いた記述
+(b) Implementation with synchronous communication
 \end{center}
-\caption{サーバとデータをやりとりするプログラム}
-\ecaption{Program that communicates with a server}
-\label{サーバとデータをやりとりするプログラム}
+\caption{Program that communicates with a server}
+\label{Program that communicates with a server}
 \end{figure}
 
-簡単な例を使って説明する．
-サーバからデータを取得して，それに何らかの処理を施した上で，サーバに送り
-返すプログラムを考える．
-これは一連の処理であるが，実装すると \figref{サーバとデータをやりとりするプログラム}(a)
-のようなコードになってしまう．
-このコードを見ても，どのような順番でコードが実行されるのか，また何をするプ
-ログラムなのかをすぐに理解するのは難しい．
-実際にはまず 1 ～ 4 行目を実行して一度プログラムを終了 (UI スレッドを解放) ．
-イベント通知によって 6 行目の {\tt handler1} が実行され，13 行目でまた終了．
-最後に20行目の {\tt handler2} が実行される．
+For example, consider a program that gets data from the server, processes 
+it in some way, and then returns data to the server. This is processed 
+sequentially, but when implemented we get the code shown in Figure \ref{Program that communicates with a server}(a). 
+Looking at this code, it is difficult to understand the sequence that the 
+code will be executed, or what the program actually does. Actually, lines 
+1 to 4 will be executed, and then the program will end, freeing the UI-thread.
+Event notifications will cause {\tt handler1} to be executed, and then the program
+will end again at line 13. Finally, {\tt handler2} at line 20 will be executed.
 
-しかし，同じプログラムを同期通信を用いると \figref{サーバとデータをやりとりするプログラム}(b)
-のようにはるかに簡潔に記述でき，またその内容は容易に理解できるであろう．
-これは，通信の前後でプログラムが分断されていないことと，JavaScript 言語が提
-供している構文による恩恵が直接的に得られているからである．
-しかし \ref{JavaScript} 節で述べたように，JavaScript のスレッドモデルの制約
-のために，このように書くことは現実の Ajax 開発では許容されない．
+However, writing the same program with synchronous communications allows it
+to be written much more simply, as shown in Figure \ref{Program that communicates with a server}(b). Also, the program
+written this way is much easier to understand. This is because the program
+is not being divided at each communication, and it can directly benefit from
+the constructs provided by the JavaScript language. However, as described 
+in section \ref{JavaScript}, because of the restrictions in JavaScript's thread model, 
+the program cannot be written this way in actual Ajax development.
 
-また，Ajax 開発ではモジュール化の一般的な方法である関数による抽象化が難しい
-という問題を抱えている．
-Ajaxを利用したユーザ認証を行う手続き {\tt authenticate} を考えてみる．
-これはユーザ名とパスワードを引数に取り，正しい組み合わせであれば {\tt true}，
-そうでなければ {\tt false} を返すような関数として抽象化できると考えられよう．
-しかし，いざ認証の処理をサーバ側で行おうとすると，このインタフェースでは
-不都合が生じる．
-認証手続きの中でサーバとの通信が必要ということは，イベント駆動型による非同
-期通信を行うということである．
-つまり，認証の結果をサーバから受け取るためには一度プログラムを終了する
-必要があるので，結果を {\tt authenticate} の戻り値として返すことはできない．
-代わりに，非同期通信が終わった後に呼びださるれるべき関数 {\tt callback} を
-指定して，認証の結果はこの関数に渡されるようにしなければならない．
-従って，{\tt authenticate} のインタフェースは次のようにしなければならない．
+Abstraction with functions, which is the common way to achieve modularity,
+is difficult in Ajax development, and is one of the problems that Ajax faces.
+For instance, consider user {\tt authentication} procedure authenticate, using Ajax.
+This can be abstracted as a function that takes in a username and password,
+and returns {\tt true} if they are the right combination, and {\tt false} if they are 
+not. However, if the authentication processing happens on the server-side,
+this type of interface becomes inconvenient. The fact that communication with
+the server is necessary in the authentication process means that event-driven
+asynchronous communication must be used. In other words, the program must 
+be stopped in order to receive the authentication result from the server, 
+so the result cannot be returned as the return value of the {\tt authenticate} 
+function. Instead, the function {\tt callback} must be specified, which is called
+and passed the authentication result after the asynchronous communication 
+has completed. Therefore, the {\tt authenticate} interface must be written as 
+follows.
 
 \begin{Verbatim}
   authenticate (name, pass, callback)
 \end{Verbatim}
 
 \noindent
-このように，内部の実装の変更が外から見えるインタフェースに影響を及ぼして
-しまうということは，モジュール化の上で大きな問題である．
+Through this example it is apparent that when changes in the internal 
+implementation can affect the interface visible from the outside, it causes
+a problem with modularity.
 
-これらの問題はどちらも，通信の前後でプログラムが分断されてしまうことによっ
-て引き起こされている．
-通信のたびにプログラムを終了する必要があるということは，ループ文，
-{\tt try-catch} などの構文構造，関数呼び出しなど，JavaScript 言語で提供され
-ている機能を用いて制御フローを記述することができないということである．
-この制御フロー問題が，Ajax 開発の複雑化を招いている．
-これは JavaScript 上の通信がイベント駆動型であること，ひいては JavaScript 
-のスレッドモデルに原因がある．
-重要なのは，この問題がイベント駆動型のプログラミングに依っている限り回避で
-きないということである．
-イベント駆動型である非同期通信機能のプリミティブの上にどのような巧妙なラッ
-パーをかぶせようとも，この本質的な問題の解決にはならないのである．
-
-
-
-\section{提案手法}
-
-\subsection{マルチスレッドプログラミング}
-
-前節で述べたように，非同期通信の記述にイベント駆動型のプログラミングを用い
-ている限り，Ajax プログラミングの複雑さを避けて通ることは出来ない．
-そもそも Ajax の複雑さは 1本しかない UI スレッドの上ですべての非同期処理を
-記述する点にその原因があった．
-サーバからの返答を待っている間にも処理を進めることができるよう複数のスレッ
-ドがあれば，記述性とユーザ応答性の両方を損なうことなくプログラミングを行う
-ことができる．
-
-そこで本研究では，Ajax プログラミングの複雑さを解消するため，イベント駆動型
-プログラミングではなくマルチスレッドプログラミングにより非同期処理を記述す
-る方法を提案する．
-そのため，JavaScript にマルチスレッドプログラミング環境を提供することを目指
-した．
+Both of these problems are caused by the division of the program at each 
+communication. The necessity to end the program with each communication means
+that many language features of JavaScript, such as loop statements, {\tt try-catch}
+statements, other constructs, and function calls, cannot be used to achieve
+flow control. This control-flow problem complicates Ajax development. This
+is because communications are event-driven in JavaScript, and therefore the
+source of the problem is in JavaScript's thread model. The important point
+is that as long as Ajax programming depends on event driven programming, this
+issue cannot be avoided. No matter how the primitives for the event driven
+asynchronous communications is skillfully wrapped, it will not solve this 
+essential problem.
 
 
-\subsection{設計} \label{設計}
 
-マルチスレッドを提供するにあたっての基本的方針として，本提案機構を 
-JavaScript 上のライブラリとして提供することとした．
-つまり，Web ブラウザの実装に手を入れず，代表的な Web ブラウザ間での可搬性を
-維持することを目標として掲げている．
-なぜならば，本研究が対象としている Ajax が普及した背景の一つに，Web
-ブラウザ間の互換性が高まったことがあるからである．
-特定の Web ブラウザだけでマルチスレッドが利用可能になったとしても，実際に 
-Ajax 開発に活かせないのでは意味がない．
+\section{Proposed Method}
 
-ライブラリとして実現するために，基本的には UI スレッドをタイムシェアリング
-することでマルチスレッドを提供することを考える．
-機能としては，プリエンプティブなスレッド切り替えと，オブジェクト指向 API
-を提供することを目指した．
-また，\ref{実現方法} 節で詳しく述べるが，本提案機構はマルチスレッドを実現す
-るためにコード変換を用いる．
-JavaScript では実行時に生成したコードやサーバから非同期通信で取得したコード
-片を 組み込み関数 {\tt eval} で評価することが行われるため，これら実行時に得
-られたコードもマルチスレッドで実行できるよう，コード変換を実行時に行えるよ
-うに設計を行った．
+\subsection{Multithreaded Programming}
 
-JavaScript において関数は Function オブジェクトとして表現されるが，あらゆる
-オブジェクトがそうであるように Function オブジェクトもまた文字列化，つまり
-{\tt toString} メソッドを実装している．
-Function オブジェクトの {\tt toString} メソッドのデフォルトの実装は，その関
-数を実装しているコードを返すように標準仕様 \cite{ECMA262} で定められている．
-そのため実行時の JavaScript プログラムは，自分自身のソースコードを関数単位
-で文字列として手に入れることができる．
-これを利用し，コード変換は関数を単位として行うこととした．
+As noted in the previous section, as long as event driven programming with
+asynchronous communications is used, it is not possible to avoid Ajax 
+programming complexity. The reason for this is that all asynchronous 
+processing must be done on a single thread. If multiple threads were 
+available to allow processing while waiting for server response, it would 
+be possible to create programs without losing either descriptivity or user
+responsiveness.
 
-実行時のコード変換は，次節で述べる {\tt create} メソッド，あるいは
-{\tt compile} メソッドに引数として渡された関数のみを行い，コード変換対象の
-関数が呼んでいる関数を更に芋づる式に変換することはしない．
-その第 1 の理由としてはまず，組み込み関数として提供される関数 (たとえば入出
-力関数など) は JavaScript では記述することができないため，そもそもコード変
-換ができないからである．
-また第 2 の理由として，\ref{評価} 節で詳述するように，本提案機構のコード変
-換には大きなオーバヘッドが存在するため，必要な箇所のみをコード変換すること
-でプログラム全体のオーバヘッドを抑えることができるからである．
+In this research we propose a method to achieve asynchronous processing 
+through multithreaded programming, instead of through event driven 
+programming, in order to eliminate the complexity of Ajax programming. For
+this, we aim to provide a multithreaded programming environment for 
+JavaScript.
 
-実行時コード変換だけではなく，実行前にあらかじめ必要箇所のコードを変換して
-おくこともできる．
-変換の内容は実行時の変換と全く同じなので，コード変換が必要な箇所が予めわか
-っているのであれば実行前に変換しておけば実行時の CPU時間を節約できる．
+
+\subsection{Design} \label{Design}
+
+The basic direction taken to provide a multithreaded programming environment
+was to provide the proposed system as a JavaScript library. In other words,
+nothing was modified regarding the Web browser, and a goal was set to 
+maintain portability among the popular Web browsers. The reason for this 
+decision was that one of the reasons that the target for this research, Ajax,
+gained popularity was that compatibility among Web browsers increased. Even
+if we were to succeed in making it possible to utilize multiple threads on
+one particular Web browser, it would not be a significant achievement because
+it would be useless in actual Ajax application development.
+
+In order to create the library, the basic approach being considered is 
+timesharing the UI-threads to provide multithreads. The planned features 
+include preemptive scheduling and an object-oriented API. The proposed system
+has implemented code conversion in order to achieve multithreading, the 
+details of which will be explained in detail in section 4. JavaScript 
+evaluates code generated at run-time, and code obtained from the server with
+asynchronous communications via the built-in {\tt eval} function. Therefore, in 
+order for the code obtained at run-time to be executed on multiple threads
+as well, the system must be designed such that the code is converted at 
+runtime.
+
+In JavaScript, functions are expressed as Function Objects, and just like 
+all other objects, the Function Object has a toString method. The default 
+behavior as defined in the standard specifications3 of a function's toString
+method returns a single string representing the source code of the function.
+This means that at run-time a JavaScript program can obtain its own source
+code as a character string, using the function as a unit. In this way, the
+code conversion can also be done using the function as a unit.
+
+The code conversion at run-time will be done only with the functions passed
+as arguments to the create method, or compile method, which will be explained
+in the next section. This process will not have a cascading effect, meaning
+that functions that are called by those functions having their code converted
+will not also be converted. The foremost reason for this is that, functions
+provided as built-in functions (for example, input output functions) cannot
+be written to in JavaScript, so the code for these functions cannot be 
+converted anyway. The second reason is that, as will be explained in detail
+in section 5, the code conversion in the proposed system has a large overhead;
+by converting only the necessary code the overhead created for the entire 
+program can be reduced.
+
+The necessary code conversions can be done not only at run-time, but before
+run-time as well. The processing of the code conversion before run-time are
+exactly the same as the code conversion required during run-time, so if the
+sections that require conversions are known in advance, making the 
+conversions before run-time can save CPU time.
 
 
 \subsection{API} \label{API}
 
 \begin{table*}[t]
 \begin{center}
-	\caption{公開メソッド一覧}
-	\ecaption{List of public methods}
-	\label{公開メソッド一覧}
+	\caption{List of public methods}
+	\label{List of public methods}
 	\begin{tabular}{|l|l|}
 		\hline
 		\multicolumn{2}{|l|}{staticメソッド}  \\
 		\hline
-		{\tt compile(f)}  &  関数fをコード変換する  \\
+		{\tt compile(f)}  &  code-converts function f  \\
 		\hline
-		{\tt create(f, ${\tt a_1}$, ${\tt a_2}$, ...)}  &  関数 f を新しいスレッドの上で実行する  \\
+		{\tt create(f, ${\tt a_1}$, ${\tt a_2}$, ...)}  &  executes function f on new therad  \\
 		\hline
-		{\tt self()}  &  現在のスレッドオブジェクトへの参照を返す  \\
+		{\tt self()}  &  returns the reference to the current therad \\
 		\hline
-		{\tt sleep(t)}  &  現在のスレッドを{\tt t}ミリ秒休眠させる  \\
+		{\tt sleep(t)}  &  sopites the current thread in {\tt t} milliseconds  \\
 		\hline
-		{\tt stop()}  &  現在のスレッドを無期限で中断させる  \\
+		{\tt stop()}  &  stops the current thread unlimitedly  \\
 		\hline
-		{\tt yield()}  &  他のスレッドへ処理を切り替える  \\
+		{\tt yield()}  &  switches the execution thread  \\
 		\hline
-		{\tt Http.get(u)}  &  URL {\tt u} の内容を HTTP プロトコルの GET メソッドで取得する  \\
+		{\tt Http.get(u)}  &  retrieves contents of URL {\tt u} via HTTP GET  \\
 		\hline
-		{\tt Http.post(u, b)}  &  URL {\tt u} に対して HTTP プロトコルの POSTメソッドで文字列 {\tt b} を送信し，レスポンスボディを返す  \\
+		{\tt Http.post(u, b)}  &  submits string {\tt b} to URL {\tt u} via HTTP POST, then returns the response body  \\
 		\hline
 		\hline
 		\multicolumn{2}{|l|}{instanceメソッド}  \\
 		\hline
-		{\tt join()}  &  対象スレッドが終了するまで現在のスレッドを中断させる  \\
+		{\tt join()}  &  stops the current thread until the target thread completes its work  \\
 		\hline
-		{\tt kill()}  &  対象スレッドを終了させる  \\
+		{\tt kill()}  &  finishes the target thread \\
 		\hline
-		{\tt notify(e)}  &  対象スレッドの上に例外{\tt e}を発生させる  \\
+		{\tt notify(e)}  &  issues an exception {\tt e} on the target therad  \\
 		\hline
 	\end{tabular}
 \end{center}
 \end{table*}
 
-本提案機構がライブラリとして提供する API の一覧を \tabref{公開メソッド一覧}
-に示す．
-これらはすべて Thread コンストラクタに定義されている．
-ここで {\tt Thread.Http.get} と {\tt Thread.Http.post} は UI スレッドをブロ
-ックしない通信用 API で，\ref{JavaScript でのサーバとの通信} 節で述べた 
-XMLHttpRequest のかわりに使うものである．
+The APIs provided by the proposed system as a library are shown in Table 
+\ref{List of public methods}. These APIs are all defined as properties of 
+the Thread constructor. Thread.Http.get and Thread.Http.post are 
+communication APIs that will not block the UI-thread, and are used in place
+of the XMLHttpRequest that was described in section 2.2.1.
 
-以下に実際に提案ライブラリを用いて記述したプログラムを見ながら， API と提供し
-ている機能について簡単に述べる．
-例として \figref{提案ライブラリを用いた記述例} のプログラムを用いる．
-これは指定した URL からデータを取得して，その内容を表示するだけの単純なプロ
-グラムである．
-ただし，サーバと通信を行っている間，ブラウザがフリーズしていないことを示す
-ために，ステータスバーに簡単なアニメーションを表示する．
+
+Next, the API and the functions it provides will be explained while looking
+at the program written with the proposed library. The program in Figure 4 
+will be used as an example of the proposed system. This is a simple program
+to retrieve data from a specified URL and display the contents. To show that
+the Web browser is not frozen while communicating with the server, a simple
+animation will be shown in the status bar.
 
 \begin{figure}[tb]
 \renewcommand{\baselinestretch}{0.75}\selectfont
@@ -626,103 +575,98 @@ XMLHttpRequest のかわりに使うものである．
 22: Thread.create(load, "http://...");
 \end{Verbatim}
 \renewcommand{\baselinestretch}{1}\selectfont
-\caption{提案ライブラリを用いた記述例}
-\ecaption{Example of use of the proposed system}
-\label{提案ライブラリを用いた記述例}
+\caption{Example of use of the proposed system}
+\label{Example of use of the proposed system}
 \end{figure}
 
-このプログラムではまず，2 つの関数を定義している．
-1 つめの {\tt load} はサーバからデータを取得して表示する関数，もう一
-方の {\tt nowLoading} はアニメーションを表示する関数で，それぞれが別々のス
-レッドの上で実行される．
+This program defines two functions. The first function, load, retrieves and
+displays data from the server. The other function, nowLoading, displays the
+animation. Each function is running on separate threads.
 
-22 行目が，関数 {\tt load} を別のスレッドで実行するように呼び出して
-いる部分である．
-{\tt Thread.create} は第一引数に指定された関数をコード変換し，新しく作成し
-たスレッドの上で変換された関数を実行するメソッドである．
-残りの引数はそのまま変換された関数に渡される．
- {\tt load} も最初に {\tt Thread.create} を用いて， {\tt nowLoading}
- を別スレッドで呼び出している (2 行目)．
-これで {\tt load} と {\tt nowLoading} が並行に動作するようになる．
+Line 22 is the section in which the load function is called in order to be
+executed on a separate thread. Thread.create is the method that converts the
+code of the function specified in the first argument, and executes the 
+modified function on the newly created thread. The remaining arguments are
+passed unaltered to the converted function. First, load uses Thread.create,
+and nowLoading is called on a different thread (line 2). This allows load 
+and nowLoading to operate concurrently.
 
-{\tt Thread.create} の戻り値は新しく作成されたスレッドを表すスレッドオブジ
-ェクトで，以降このスレッドに対する操作はこのオブジェクトを通じて行う．
-例えば，任意のスレッドの例外を発生させるメソッド {\tt notify} がある．
-例外は発生したスレッドで捕捉し処理することもできるが，捕捉されなかった場
-合にはそのスレッドの実行を終了させる．
-9 行目で使用されている {\tt kill} メソッドは，次のコードの省略形である．
+The return value of Thread.create is a Thread object, which represents the
+newly created thread. From this point, all operations to be performed on the
+thread will be performed through this Thread object. For example, the method
+notify causes an exception on an arbitrary thread. It is possible to catch
+and process the exception in the thread where it occurred, but if it is not
+caught the thread execution will be aborted. The kill method in line 9 is 
+a shortened form of the following code.
 
 \begin{Verbatim}
   th.notify(new Thread.KillException());
 \end{Verbatim}
 
-4 行目の {\tt Thread.\linebreak[0]Http.\linebreak[0]get} によりサーバからデー
-タを取得しているが，{\tt Thread.\linebreak[0]Http.\linebreak[0]get} 関数か
-ら処理が帰ってくるのは通信がすべて終わったあとである．
-通信の間このスレッドの処理は一時的に停止したように見えるが，その間も他のス
-レッドは動き続けることができる．
-そのため，ユーザ応答性を下げる心配はない．
-また，通信中に発生した例外 (通信エラーなど) は 6 行目の catch 節で捕捉され
-るようになっている．
-このように JavaScript が提供する基本的な構文構造を用いて制御フローが記述で
-きるため，\ref{Ajax プログラミングの問題点} 節で挙げた複雑さを緩和すること
-ができている．
+The Thread.Http.get on line 4 gets data from the server, but the process will
+be returned from the Thread.Http.get function after all communication has 
+been completed. It appears that during communications this thread's 
+processing has temporarily frozen, but during this time another thread can
+continue running. For this reason, there is no need to worry about user 
+response suffering. Also, if any exceptions occur during communication 
+(communication error, etc) they will be caught in the catch section on line
+6. In this way, we can write control-flow using the basic constructs provided
+by JavaScript and alleviate the complexity introduced in section 2.2.2.
 
-関数 {\tt nowLoading} の内容は，基本的に while 文による無限ループで，その中
-でアニメーションを描画している．
-この関数は自身では処理を終了することができないので，他のスレッドから {\tt 
-notify} メソッドにより例外を発生させられることで終了させられることを期待し
-ている．
+The nowLoading function basically contains an infinite while-loop which draws
+an animation. This function cannot end processing itself, so it waits to be
+ended by an exception from the notify method called in another thread.
 
-アニメーションの再描画の間隔をあけるために，18 行目では {\tt Thread.sleep}
-メソッドを使用している．
-これは現在のスレッドを一時的に休眠させるメソッドで，休眠時間をミリ秒単位で
-指定する．
-休眠されている間にも，{\tt notify} メソッドを用いて例外を発生させることがで
-きる．この場合には，タイムアウトを待たずに即座に実行が再開される．
+In order to open the interval between animation repaints, the Thread.sleep
+method is used in line 18. This method causes the current thread to 
+temporarily sleep. The length of the pause is measured in milliseconds. While
+the thread is paused, the notify method can be used to cause an exception.
+In this case execution is restarted immediately without waiting for the 
+timeout to occur.
 
-{\tt Thread.\linebreak[0]sleep} と同種のメソッドとして，{\tt Thread.\linebreak[0]stop}もある．
-これは現在のスレッドの実行を中断させるが，こちらの場合にはタイムアウト
-により実行が再開されることはなく，もっぱら例外が発生するのを待つのみである．
-従ってこれは，次のような使用法を想定している．
+Another method similar to Thread.sleep is also available, it is called Thread.
+stop. This thread causes execution of the current thread to stop, however 
+in this case execution will not be restarted by the timeout, and the thread
+can only wait for an exception to occur. Therefore, we can assume usage 
+similar to that shown below.
 
 \begin{Verbatim}
   try {
     Thread.stop();
   } catch (e) {
-    ここから実行が再開される
+    execution restarts here
   }
 \end{Verbatim}
 
-現在のところ，本提案機構は排他制御機能を提供してはいない．
-その理由は，多くの Ajax アプリケーションでは JavaScript はユーザインタフェー
-スのみを担当しており，排他制御を必要とするような主たる処理のほとんどはサー
-バ側で実行されているのが現状であることを考えると，実際の利用においては大き
-な問題になるケースは少ないと判断したためである．
-そのため，プログラマは必要ならばユーザレベルで排他制御を記述しなければなら
-ない．
-しかし，排他制御機能の提供は本ライブラリの趣旨として必須であり，今後の課題
-である．
+At the moment, the proposed system does not provide any exclusive control 
+functions. The reasoning for this was as follows. Considering that in most
+Ajax applications JavaScript is only responsible for the user interface, and
+most processing that would require exclusive control are executed on the 
+server. It seemed extremely rare that the absence of exclusive control 
+functions would cause a serious problem. Therefore, if the programmer finds
+it necessary, exclusive control has to be implemented at the user level. 
+However, availability of exclusive access control is vital for this library,
+so including it is an ongoing challenge.
 
 
 
-\section{実現方法} \label{実現方法}
+\section{Implementation} \label{Implementation}
 
-\subsection{概要と構成} \label{構成と概要}
+\subsection{Overview and Configuration} \label{Overview and Configuration}
 
-本提案手法を，時分割によって UI スレッドの上に擬似的なマルチスレッド環境を
-構築することにより実現する．
-基本的なイメージとしては，JavaScript プログラムを基本ブロック毎に細切れにし
-て実行を進め，適切なタイミングに基本ブロックの切れ目で UI スレッドを解放す
-るというものである．
-これを実現するに当たって，関数型言語の世界で利用されてきた，継続ベースのマ
-ルチスレッディングを応用する．
-継続 \cite{Appel} とはいわば「残りの計算」を表す関数で，プログラムのある時
-点で，そこから後に実行されるべき処理を関数の形で抽象化したものである．非常
-に簡単な例を示すと， \figref{書き換え}(a) のプログラムはその意味を変えずに
-\figref{書き換え}(b) のように書き換えることができる
-\footnote{\figref{書き換え} は書き換えのイメージを示すための例であり，実際
-の書き換えは以降で詳述するように，もっと複雑である．}．
+The proposed implementation method uses timesharing to construct a 
+pseudo-multithreaded environment on top of the UI-thread. The basic idea is
+that the JavaScript program is broken up into its basic blocks and executed,
+then at the appropriate timing between basic blocks, the UI-thread is 
+released. To achieve this we use continuation-based multithreading, which 
+is used throughout the functional programming language world. Continuation1
+is a function that represents "the rest of the computation". It represents
+the tasks that should be executed after some point in the program in a form
+of a function. To give a very simple example, using continuation it is 
+possible to rewrite the program in Figure 5(a) as Figure 5(b) without 
+changing the meaning\footnote{Figure 5 is an image to show an example of the
+code rewrite. The actual rewrite is more complex, and will be explained in
+future sections.}.
 
 \begin{figure}[b]
 \renewcommand{\baselinestretch}{0.75}\selectfont
@@ -735,7 +679,7 @@ function f ( ) {
 \end{Verbatim}
 \renewcommand{\baselinestretch}{1}\selectfont
 \begin{center}\footnotesize
-(a) 元のプログラム
+(a) Original program
 \end{center}
 \vspace{0.5em}
 \renewcommand{\baselinestretch}{0.75}\selectfont
@@ -750,119 +694,118 @@ function f ( ) {
 \end{Verbatim}
 \renewcommand{\baselinestretch}{1}\selectfont
 \begin{center}\footnotesize
-(b) 書き換えた結果
+(b) Rewriting result
 \end{center}
-\caption{継続を用いた書き換えのイメージ}
-\ecaption{Rewriting with continuation}
-\label{書き換え}
+\caption{Rewriting with continuation}
+\label{Rewriting with continuation}
 \end{figure}
 
-\figref{書き換え}(a) のプログラムの {\tt (*)} の時点における継続は，書き換
-え後の関数 {\tt rest} に相当する．
-ここで {\tt (*)} の時点で実行を中断し，後で再開したいとしよう．
-すると，{\tt rest} を保存しておいて，再開したいときにそれを呼び出せばよいこ
-とがわかる．
-つまり，スレッドのコンテキストの保存は継続の保存，コンテキストスイッチは保
-存しておいた継続の呼び出しに対応する．
-あとは，適切な方法で継続（この場合は {\tt rest}）を呼び出し元に返して保存す
-る方法，また保存しておいた継続を適切なタイミングと適切な方法で呼び出すこと
-を考えれば良い．
-本提案手法では前者を主にコード変換器を，後者をスレッド・スケジューラを実装
-することで実現する．
-コード変換を利用してマルチスレッドを実現することで，JavaScript 処理系にはま
-ったく手を入れることなく，すなわち既存の処理系とも互換性を保ったままマルチ
-スレッド・プログラミングを利用可能にするという目的を達成することができる．
+
+The continuation that occurs at the asterisk (*) in Figure 5(a), corresponds
+with the rest function after the program rewrite. Assume that we want to 
+suspend execution at the (*), and resume at a later time. Then, we can do 
+so using the string rest, and calling it when we want to resume. In other 
+words, storing the thread context is equivalent to storing the continuation,
+and switching the context is equivalent to calling the stored continuation.
+Now, two tasks remain; one is to think of an appropriate way to return the
+continuation (rest in this case) to the caller, and store it. The other is
+to think of an appropriate method and timing to call the stored continuation.
+This proposed method uses mainly a code converter to achieve the former, and
+a thread scheduler to achieve the latter. By using code conversion, we 
+achieved the goal of making multithreaded programming possible without 
+modifying the JavaScript implementation and maintained compatibility with 
+existing systems.
 
 \begin{figure}[tb]
 \begin{center}
 \includegraphics[scale=0.38]{divide.eps}
 \end{center}
-\caption{コード変換イメージ}
-\ecaption{Image of code conversion}
-\label{コード変換イメージ}
+\caption{Image of code conversion}
+\label{Image of code conversion}
 \end{figure}
 
 \begin{figure}[tb]
 \begin{center}
 \includegraphics[scale=0.31]{system-overview.eps}
 \end{center}
-\caption{提案機構概観}
-\ecaption{System overview}
-\label{提案機構概観}
+\caption{System overview}
+\label{System overview}
 \end{figure}
 
-コード変換器は通常の JavaScript プログラムを基本ブロック単位の複数の関数に
-分割し，少し処理を進めては継続を返すという形に書き換える．
-言い換えれば，\figref{コード変換イメージ} のようにプログラムを細切れにして
-そのそれぞれを関数とし，関数の最後 (すなわち，細切れに切った境目) に次に実
-行する関数 (実際は \ref{コンテキストオブジェクトと継続オブジェクト} 節で述
-べるコンテキストオブジェクト) を返すようなコードを挿入するのである．
-こうして細切れにされた関数はスケジューラによって呼び出される．
-スケジューラは細切れになった関数を呼び出し，返された関数を再び呼び出す，と
-いった処理を繰り返し，プリエンプション等によりコンテキストを切りかえる時に
-は，返された関数をあとで呼び出すようなイベントハンドラを登録して，UI スレッ
-ドを解放する．
-こうすることで，上で述べたような，基本ブロックの実行を進めて適切なタイミン
-グに基本ブロックの切れ目で UI スレッドを解放するということが実現される．
-コード変換器はプログラムをその意味を変えずに，スケジューラが期待しているよ
-うな形へと変形させるのである．
-提案機構全体は，\figref{提案機構概観} に示したような構成となっている．
+The code converter takes a regular JavaScript program and breaks it into 
+multiple functions by its basic blocks, and each function is rewritten so 
+that it returns continuation after processing progresses for some time. In
+other words, the program is divided up into individual functions as shown 
+in Figure 6, and code to return the function to be executed next (actually
+the context object, to be further explained in section 4.2) is inserted at
+the end of each function (the boundaries of the divisions). Then, each of 
+the divided functions is called by the scheduler. The scheduler calls the 
+divided function, then the returned function is called again, and this 
+process is repeated. When a context switch is needed, such as for preemption,
+an event handler is registered to call the returned function later, and the
+UI-thread is released. As previously mentioned, by proceeding with the 
+execution of these basic blocks, the UI-thread can be released at the 
+appropriate timing between basic blocks. The code converter changes the 
+program into the form which the scheduler expects without changing its 
+purpose. The overview of the proposed system is shown in Figure 7.
 
 
-\subsection{コンテキストオブジェクトと継続オブジェクト}
-\label{コンテキストオブジェクトと継続オブジェクト}
+\subsection{Context Objects and Continuation Objects}
+\label{Context Objects and Continuation Objects}
 
-実行中のプログラムのコンテキストとしてスケジューラが受け取るべきものを考え
-ると，細切れにされた関数が単に次に実行すべき関数を返すだけでは，\ref{設計}
-節で述べた設計目標を達成することは出来ない．
-この他に，{\tt sleep} メソッドのようにスレッドの中断を通知する手段，また，
-次の継続を呼び出す際に引数として渡す値が必要である．
-このため，関数の戻り値として常に次のような 3 つのプロパティを持つオブジェク
-トを返すこととする．
+When considering what the scheduler should take in as context of the program
+being executed, allowing the divided functions to simply return the next 
+function to be executed, the design goal set in section 3.2 cannot be 
+achieved. In addition to this, a means to inform of the thread suspension,
+such as the sleep method, and a value to pass as an argument when the next
+continuation is called are needed. For this, each of the functions always 
+returns an object with the following 3 properties.
 
 \begin{Verbatim}
   {
-    continuation: 継続,
-    timeout     : 再開までの待ち時間,
-    ret_val     : 継続の実引数
+    continuation: continuation,
+    timeout     : time to wait until restarting,
+    ret_val     : actual arguments on continuation
   }
 \end{Verbatim}
 
 \noindent
-以降このオブジェクトを「コンテキストオブジェクト」と呼ぶ．
-{\tt timeout} プロパティには中断する時間をミリ秒単位で指定するが，{\tt stop}
-メソッドのように時間により再開されることがない場合には，負数でそれを表す．
-また，タイムスライスという一定の時間を導入し，スレッドを切り替える必要がな
-い場合にその時間内であれば，UI スレッドを解放せずに実行を続けることとした．
-スレッドを切り替える必要がないことは，{\tt timeout} プロパティに undefined
-値を設定することで示される．
+Hereafter, this object will be referred to as the "context object". The 
+timeout property indicates the time to stop in milliseconds, but when the 
+program cannot be restarted based on time, it is indicated with a negative
+number. Also, a fixed period of time known as a "time slice" is introduced.
+If it is within the time slice and it is not necessary to switch the thread,
+processing can continue without releasing the UI-thread. Whether or not it
+is necessary to switch the thread is indicated by setting the timeout 
+property undefined value.
 
-一方で，JavaScript における「残りの計算」，すなわち継続を表現するにも関数だ
-けでは足りない点がある．これは次のふたつである．
+However, there are still a few points that make it insufficient to represent
+continuation, the "rest of the computation", with the use of functions only
+in JavaScript. Those are the following two points.
 
 \begin{itemize}
-\item {\tt this}の値
-\item 例外ハンドラ
+\item The value of {\tt this}
+\item Exception handler
 \end{itemize}
 
 \noindent
-JavaScript での関数 (メソッド) コード実行中の {\tt this} 値は，関数を呼び
-出すごとに決定される．
-そのため継続を表す関数を呼び出す際に {\tt this} が参照する値を覚えておかね
-ばならない．
-また，通常の継続とは別に例外発生時の継続を記憶しておく必要がある．
-それは \ref{API} 節で述べたように，{\tt notify} メソッドを用いることで，ス
-レッドの外部から例外を発生させることができるため，例外を発生させたスレッド
-が例外ハンドラにアクセスできるようにしておかなければならないためである．
+In JavaScript, this value for the function (method) code execution is 
+determined with each function call. For this reason the value that this 
+represents must be remembered each time a function that represents 
+continuation is called. Also, in addition to regular continuation, the 
+continuation for exception occurrences must also be remembered. As explained
+in section 3.3, by using the notify method, exceptions can be issued 
+externally to the thread. This makes it necessary to give the thread that 
+caused the exception access to the exception handler..
 
-以上の検討により，JavaScript における継続を，次のようなプロパティを持つオブ
-ジェクトとして表現する．
+With the above discussion, we can express continuation in JavaScript with 
+an object that has the following properties.
 
 \begin{Verbatim}
   {
-    procedure: 残りの計算処理を表す関数,
-    this_val : 関数の中でのthis値,
-    exception: 例外発生時の継続
+    procedure: function to represent the rest of the computation,
+    this_val : this value in the function,
+    exception: continuation when an exception occurs
   }
 \end{Verbatim}
 
@@ -870,30 +813,28 @@ JavaScript での関数 (メソッド) コード実行中の {\tt this} 値は，関数を呼び
 \begin{center}
 \includegraphics[scale=0.34]{objects-relationship.eps}
 \end{center}
-\caption{オブジェクトの関係}
-\ecaption{Relationship of objects}
-\label{オブジェクトの関係}
+\caption{Relationship of objects}
+\label{Relationship of objects}
 \end{figure}
 
 \noindent
-以降これを「継続オブジェクト」と呼ぶ．
-{\tt procedure} プロパティの値は 1 引数関数で，呼び出すとコンテキストオブジ
-ェクトを返さなければならない．
-{\tt exception} プロパティは継続オブジェクトを指しているので，{\tt exception}
-プロパティによる継続オブジェクトの連鎖はリスト構造をなす．
-実行時の視点から見ると，このリストによって動的スコープを持つ 
-{\tt try-catch} の入れ子構造が表現されていることとなる．
-従って，継続オブジェクトとコンテキストオブジェクトの関係は，
-\figref{オブジェクトの関係} のようになっている．
+The above is called the "continuation object". The procedure property is a
+1 argument function, and when it is called the context object must be 
+returned. The exception property points to the continuation object, so the
+chain of the continuation objects from the exception property takes the form
+of a list. From the run-time point of view, this expresses the nested 
+structure of the try-catch, which has dynamic scope. Therefore, the 
+relationship between the continuation object and the context object are as
+shown in Figure 8.
 
 
-\subsection{スケジューラ}  \label{スケジューラ}
+\subsection{Scheduler}  \label{Scheduler}
 
-\subsubsection{トランポリンの利用}
+\subsubsection{Trampoline usage}
 
-スケジューラの主な仕事はコンテキストオブジェクトを受け取って，
-そこに保存されている継続を繰り返し呼び出すことであるため，処理の中心となる
-のは次のようなループである．
+Because the main task of the scheduler is to get the context object and 
+repeatedly call the continuation stored inside, the processing centers around
+a loop such as the one shown below.
 
 \begin{Verbatim}
   do {
@@ -904,57 +845,55 @@ JavaScript での関数 (メソッド) コード実行中の {\tt this} 値は，関数を呼び
         context.ret_val
       );
     } catch (e) {
-      例外処理
+      exception handling
     }
   } while (context.timeout == undefined
-           && タイムスライスが残っている);
+           && time slice remains);
 \end{Verbatim}
 
 \noindent
-これはトランポリン \cite{Trampolined} と呼ばれ \footnote{ディスパッチ・ルー
-プ \cite{Tarditi92no}，あるいは UUO ハンドラ \cite{RABBIT} とも呼ばれる．}，
-コンパイラの実装でたびたび用いられる手法である \cite{RABBIT, GHC, Tarditi92no,
-OPA}．
-コンテキストスイッチのためにこのトランポリンを抜けた後もなお呼び出すべき継
-続が残っている場合には，そのスレッドの実行はまだ終了していないので，実行再
-開に必要なコンテキストをどこかに保存しなければならない．
-スレッドのコンテキストはコンテキストオブジェクトにまとめられているので，コ
-ンテキストの保存はコンテキストオブジェクトを保持しておくだけで良い．
-問題は，あとで再度トランポリンを実行するように実行再開を予約する方法である．
-コンテキストスイッチの際には一度，このトランポリンを実行していたイベント
-を完全に終了させ UI スレッドを解放しなくてはならないため，単純にトランポリ
-ンをさらにループ文でくるんで，ラウンドロビンを実装するような方法を採ること
-は出来ない．
+This is known as a trampoline\cite{Trampolined}\footnote{Also referred to 
+as a Dispatch Loop\cite{Tarditi92no}, or UUO handler\cite{RABBIT}.}, and is
+a method commonly used in compiler implementation\cite{RABBIT, GHC, Tarditi92no,OPA}. 
+After this trampoline has been exited for the 
+context switch and continuation remains that needs to be called, the thread
+execution has not yet completed so the context must be stored to restart the
+thread later. Since the thread context is packed in the context object, the
+context object is available to preserve the context. The problem is how to
+schedule the trampoline to be executed again later. When doing a context 
+switch, it is necessary to completely end the event that executed the 
+trampoline and release the UI-thread. This makes it impossible to simply put
+the trampoline inside of a loop statement and construct it to run in a 
+round-robin fashion.
 
-提案機構では，スケジューラの実行を再開するのに JavaScript の組み込み関数で
-ある {\tt setTimeout} を用いている．
-これはユーザからのインタラクション無しにイベントを発生させることができるた
-め，今回の用途に適している．
-\ref{JavaScript} 節で述べたように，{\tt setTimeout} によるイベントはブラウ
-ザ内部のイベントキューに蓄積され，UI スレッドが解放されるたびにキューの先頭
-から発行できるイベントがひとつ取り出され発行される (その結果，発行されたイ
-ベントのイベントハンドラが UI スレッド上で実行される) ので，スケジューリン
-グを行っていることに相当する．
-そのため実際のスケジューリング処理は，各スレッドに 1 つずつ対応するようイベ
-ントをキューに登録することで，{\tt setTimeout} 関数の内部処理にすべて任せて
-いる．
-従ってスレッドオブジェクトは，{\tt setTimeout} 関数の戻り値であるタイマを識
-別する整数値とコンテキストオブジェクトからなる，次のようなデータ構造である．
+
+The proposed system uses the built-in JavaScript function setTimeout to 
+restart execution of the scheduler. The setTimeout function can generate an
+event without user interaction, so it is suited for this situation. As 
+explained in section 2.1, events created by setTimeout are stored in the 
+browser's internal event queue. Each time the UI-thread is released, the 
+single event (only applies to events that are able to be issued) in the front
+of the queue will be issued (as a result, the event handler for the event 
+that was issued is executed on the UI-thread), so this corresponds to the 
+scheduling activity. Thus the actual schedule processing is completely left
+up to the internal processing of the setTimeout function by registering one
+event per thread in the event queue. Therefore, a Thread object is a data 
+structure as shown below, consisting of an integer that identifies the timer
+(which is the setTimeout function return value), and a context object.
 
 \begin{Verbatim}
   {
-    timerID: タイマ識別子,
-    context: コンテキストオブジェクト
+    timerID: timer identifier,
+    context: context object
   }
 \end{Verbatim}
 
-イベントの予約は，次に示すスレッドオブジェクトのユーザ非公開メソッド
-{\tt standBy} によって行われる．
+The event scheduling is done with the thread object's private method standBy.
 
 \begin{Verbatim}
   function standBy ( t ) {
-    // 既にイベントがキューに登録されていたら
-    // 重複しないようにクリアする
+    // if the event is already registered in the queue
+    // it is cleared to avoid duplication
     if (this.timerID !== undefined)
       clearTimeout(this.timerID);
     var self = this;
@@ -966,43 +905,41 @@ OPA}．
 \end{Verbatim}
 
 \noindent
-ここで {\tt doNext} は，トランポリンを実装しているメソッドである.
-従って現在の実装におけるスレッドの実体は，スレッドの残りの計算処理を保存し
-ているコンテキストオブジェクトと，スレッドの再開イベントを予約しているタイ
-マの組である．
-タイマがタイムアウトイベントを通知すると，イベントハンドラでは対応するコン
-テキストオブジェクトを用いてトランポリンのループを開始する．
+Here, doNext is the method that implements the trampoline. So the thread for
+the current implementation is a combination of the context object which 
+stores the rest of the computation for the thread, and the timer which 
+schedules the threads restart event. When the timer alerts of a timeout event,
+the event handler uses the corresponding context object to start the 
+trampoline loop.
 
-たとえば，タイムスライスの消費によるプリエンプションの際には，トランポリン
-の繰り返しを抜けた後に {\tt standBy(0)} を実行する．
-ここで {\tt standBy} の実引数が 0 ということは，0 ミリ秒後，すなわちなるべ
-く早くタイマイベントを起こすようイベントのキューに登録することを意味する．
-実際には前述のように，キュー中のイベントは UI スレッドが空き次第順番にひと
-つずつしか取り出されないので，これによりラウンドロビン方式のスケジューリン
-グが達成されることになる．
+For example, when preemption occurs due to a time slice expiring, after 
+exiting the trampoline loop standBy(0) will be executed. Here, the real 
+argument for standBy is 0, which represents 0 milliseconds. In other words,
+it is registered in the event queue so that the timer event will occur as 
+quickly as possible. As explained previously, the events in the queue can 
+only be fetched one by one sequentially as the UI-thread becomes free, so 
+in this way scheduling can be achieved in a round robin fashion.
 
-提案機構における UI スレッドの実行イメージを
-\figref{提案機構実行時の UI スレッドイメージ} に示す．
-図のように，タイムスライスが消費される度にトランポリンコードが UI スレッド
-を明示的に解放することで，マウスクリック等のその他のイベントハンドラはタイ
-ムスライスとタイムスライスの隙間で実行される．
-これにより，大きな遅延を起こさずにユーザに応答することができる．
+An execution image of the UI-thread is shown in Figure 9. As shown in the 
+figure, each time a time slice expires, the trampoline code explicitly 
+releases the UI-thread. This allows mouse clicks and other event handlers 
+to be executed in the gap between time slices, and the program can respond
+to the user without any large delay.
 
 \begin{figure}[tb]
 \begin{center}
 \includegraphics[scale=0.35]{execution-image.eps}
 \end{center}
-\caption{提案機構実行時の UI スレッドイメージ}
-\ecaption{Image of UI-thread when using provided system}
-\label{提案機構実行時の UI スレッドイメージ}
+\caption{Image of UI-thread when using provided system}
+\label{Image of UI-thread when using provided system}
 \end{figure}
 
 
-\subsubsection{休眠と例外発生}
+\subsubsection{Sleep and Exception Occurrences}
 
-現在のスレッドを休眠させるメソッド {\tt sleep} は，単に引数で与えられた休眠
-時間をそのまま {\tt timeout} プロパティに設定したコンテキストオブジェクトを
-返すようなメソッドとして，次のように定義できる．
+The sleep method, which makes the current thread sleep, is defined as a 
+method that simply returns a context object with its timeout property set 
+with the given argument, the sleep time. It is as follows.
 
 \begin{Verbatim}
   function sleep ( $this, $args, $cont ) {
@@ -1013,20 +950,18 @@ OPA}．
 \end{Verbatim}
 
 \noindent
-この関数の戻り値をスケジューラが受け取ると，トランポリンループを抜けて
-{\tt timeout} プロパティに設定された休眠時間を実引数として {\tt standBy} を
-呼び出す．
-これによりスレッドの休眠を実現している．
-ここで現れた {\tt \$cont} や {\tt \$args} といった特殊な引数については，次
-の \ref{コード変換器} 節で詳述する．
+When the scheduler receives the return value from this function, the 
+trampoline loop ends and the standBy function is called with the sleep time
+set in the timeout property as its real argument. In this way, we are able
+to make the thread sleep. The special arguments $cont and $args introduced
+here will be explained in section 4.4.
 
-他スレッドに例外を発生させる {\tt notify} メソッドでも，同様に {\tt standBy}
-を用いる．
-{\tt notify} の場合には {\tt sleep} や {\tt stop} メソッドで休眠状態にある
-スレッドを直ちに起こす必要があるので，予約されているタイマがあればそれを中
-止して，スレッドが保存しているコンテキストオブジェクトの {\tt continuation}
-プロパティの値を例外発生時の継続に設定し直してから，{\tt standBy} を 0 を引
-数として与えて呼び出す．
+The notify method, that causes exceptions in another thread, also uses 
+standBy. The notify method needs to restart the thread if it is sleeping due
+to a sleep or stop method, so the corresponding timer must be canceled, and
+the continuation property of the context object that the thread is storing
+must be set as the continuation for the time the exception occurred. Then 
+the standBy is called with 0 as an argument.
 
 \begin{Verbatim}
   function notify ( e ) {
@@ -1038,25 +973,28 @@ OPA}．
 \end{Verbatim}
 
 \noindent
-これで対象スレッド ({\tt this}) の実行が，例外ハンドラ (catch 節) に対応す
-る継続から再開されるようにイベントが予約される．
-発生した例外の値は {\tt ret\_val} プロパティを経て，継続オブジェクトの
-{\tt procedure} プロパティが指している関数へと引数として渡される．
+Now an event is scheduled to restart the execution of the target thread 
+(this) from the continuation corresponding to the exception handler (catch
+clause). The exception value is passed, via the ret\_val property, as an 
+argument for the function that the procedure property of the continuation 
+object points to.
 
-以上のように処理系で提供されているイベント処理機構を積極的に利用することによ
-り，スレッドを再開するタイミングやスケジューリングの問題は，タイムアウトイ
-ベントを通じてすべて処理系のイベント処理の上に転嫁することができる．
-また，処理系のイベント処理機構を利用するので，スレッド実行中にユーザのイン
-タラクションにより起こされたマウスイベントやキーイベントの割り当ても，同じ
-枠組みの中でスケジューリングすることができるという利点がある．
-このような実装は，簡潔さと処理系の機能を利用できるという利点があるが，今後
-スレッドに優先順位をつけるなどより細かいスケジューリングが必要になれば再検
-討が必要であろう．
+By proactively utilizing the event processing system provided by the 
+underlying implementation, the issue regarding the timing and scheduling of
+when to restart the thread can all be input to the underlying event system
+via timeout event. In addition, because the underlying event system is being
+used, it also has the benefit that other user interactions during execution,
+such as mouse events or key events, can be scheduled within the same 
+framework. This type of implementation has the benefit of being concise, and
+making use of the underlying features, but further consideration will be 
+needed if thread prioritization, or other forms of more detailed scheduling
+becomes necessary in the future.
 
-繰り返し継続を呼び出していく過程でスレッドの仕事がすべて終了した場合，
-NoContinuationException の発生によってこのことが通知される．
-従って，それ以上計算すべきことが残っていないような状況では，継続オブジェ
-クトの {\tt procedure} プロパティには次のような関数が設定されている．
+Once the all the work of a thread has been completed through the processing
+of repeated continuation calls, a NoContinuationException will occur. 
+Therefore, when a situation occurs where there are no longer computations 
+remaining, a function like the one below is set in the procedure property 
+of the continuation object.
 
 \begin{Verbatim}
   function ( r ) {
@@ -1065,53 +1003,53 @@ NoContinuationException の発生によってこのことが通知される．
 \end{Verbatim}
 
 \noindent
-こうして投げられた例外をトランポリンの catch 節が捕捉することで，そのスレッ
-ドの仕事は完了する．
+In this way, exceptions thrown will be caught in the trampolines catch clause
+and the threads job will end.
 
 
-\subsection{コード変換器}  \label{コード変換器}
+\subsection{Code Converter}  \label{Code Converter}
 
-コード変換器は JavaScript プログラムのソースを入力とし，スケジューラの期待
-するような形のプログラムのソースを出力するプログラムである．
-\ref{設計} 節で述べたように，コード変換は Function オブジェクトの性質を利用
-して関数単位で行う．
-そして変換した結果のソースコードを {\tt eval} で評価することで，スケジュー
-ラが期待するような動作をする関数を実行時に得ることができる．
+The code converter is a program that takes the JavaScript program as input,
+and outputs program source in the form that the scheduler is expecting. As
+explained in section 3.2, the code conversion operates using a function as
+a unit. Then, by evaluating the resulting source code with the eval function,
+a function that operates in the way that the scheduler expects can be 
+obtained at run-time.
 
-変換された関数は，スケジューラの期待に沿って現在のコンテキストとしてコンテ
-キストオブジェクトを返さなければならない．
-そのため，この関数を呼び出す際には継続オブジェクトを渡す必要がある．
-これは関数からの戻り先を保持しておくためで，このようなスタイルを継続渡し形
-式 \cite{Appel} と呼ぶ．
-さらに，this 値も引数として明示的に渡すこととする．
-引数として this 値と継続オブジェクトが増えるため，本来の引数がそれらと混ざ
-ってしまわないよう，本来の引数は 1 つの配列にまとめて別個に渡すこととする．
+The converted function must return the context object as the current context
+according to the expectation of the scheduler. To do this, the function must
+receive a continuation object when it is called. This is done in order to 
+retain the return point from the function, and this style is called 
+continuation-passing style\cite{Appel}. Also, the this value is explicitly passed as an
+argument. In order to ensure the added arguments, the this value and 
+continuation object, do not mix with existing arguments, the existing 
+arguments are passed separately together in a single array.
 
-コード変換における JavaScript 特有の問題として，with 文を用いることで変数の
-スコープを実行時に変更することができる点がある．
-こうなると，ある名前が指している実体を確定できるのは実行時だけになってしま
-うので，変数名が本質的に重要な役目を果たすようになる．
-そのためたとえ局所変数であっても，コード変換の前後で変数名を書き換えること
-ができない．
-この制約の中で変数名の衝突を避けるために，コード変換の過程で新たに現れる変
-数には，変数名の先頭に「{\tt \$}」を付すこととする．
-\footnote{JavaScript では変数名に「{\tt \$}」を使用することができる．
-ただし標準仕様 \cite{ECMA262} では，これは機械的に生成される変数にのみ使用
-されるべきとしている．}
-このような命名法による衝突の回避策は，入力として与えられるプログラムによっ
-ては完全な解法とはならないが，現実的には十分に許容されると考えられる．
+A unique problem in JavaScript regarding the code modification is that, by
+using the with statement, the scope of variables can be changed at run-time.
+This means that the only time when scope can be resolved is at run-time. This
+gives the variable name an essentially important role. For this reason, even
+the name of a local variable cannot be changed through the code conversion.
+To avoid a variable name conflict under this restriction, new variables 
+introduced during the code conversion process have a '\$' character appended
+to the front of the variable name\footnote{In JavaScript variable names can
+include the '\$' character. However, according to standard specifications\cite{ECMA262} 
+this should be used only with mechanically generated variables.}. Avoiding
+a conflict with this type of 
+naming convention will not always work depending on the type of program 
+received as input, but realistically it is an acceptable solution. 
 
-もうひとつの JavaScript 特有の問題として，Arguments オブジェクトの存在があ
-る．
-これは関数呼び出しの際に生成されるオブジェクトで，実引数の数や値などを保持
-している配列のようなオブジェクトである．
-関数の中では変数 {\tt arguments} を通してこれらを参照でき，可変長引数関数を
-記述する際に用いられる．
-しかし変換後のプログラムでは基本ブロックごとに別々の関数になっているため，
-このままでは基本ブロックごとに {\tt arguments} の値が変わってしまう．
-また，Arguments オブジェクトの特殊な性質として，この配列要素に代入を行うと
-対応する仮引数の値も更新されるということがある．
-例えば，次のコードを実行すると，「{\tt overwritten}」と表示される．
+The Arguments object is another problem specific to JavaScript. This is an object
+created when functions are called, and is an array-like object, that stores
+the number of real arguments and values. Arguments objects can be referenced
+through variable arguments in function codes, and are used when writing 
+functions with variable arguments. However, because after the code conversion
+the program is broken into its separate functions by basic blocks, the 
+arguments value will be different for each basic block. Also, as a special
+characteristic of the Arguments object, if an array element of an Arguments
+object is updated, the corresponding parameter variable will also be updated.
+For example, when the following code is executed, "overwritten" will be 
+displayed on the screen.
 
 \begin{Verbatim}
   function f (x) {
@@ -1122,64 +1060,66 @@ NoContinuationException の発生によってこのことが通知される．
 \end{Verbatim}
 
 \noindent
-このように，JavaScript の上で変数と配列要素との間に特殊な関係が存在するのは，
-Arguments オブジェクトだけである．
-しかし上で述べたように，変換後の関数は引数の渡し方が変わっているため，Arguments
-オブジェクトの配列要素に代入をしても，ユーザが期待するように仮引数の値が同
-時に更新されることはない．
-Arguments オブジェクトを作成できるのは関数呼び出しの時だけなので，この問題
-に対処するため，変換後の関数の中では組み込みメソッドである {\tt apply} を用
-いてもう一度関数適用することで，この特殊な関係を作り上げることとした．
+In JavaScript the only concept with this type of special relationship between
+variables and array elements is the Arguments object. However, as explained
+previously, after functions have been converted the way they pass arguments
+changes, so even if substituted for the arguments object array elements, the
+parameters values will not be updated at the same time, as the user would 
+expect. Since the only time that an Arguments object can be created is at 
+the time of a function call, in order to handle this issue, the built-in 
+method apply must be used inside of the converted function, to apply the 
+function once more and create this special relationship.
 
-従って，変換後の関数は次のような形を取ることとなる．
+According to the discussion above, the converted function will be in the form
+shown below.
 
 \begin{Verbatim}
   function (
-    $this,  // this値
-    $args,  // 引数配列
-    $cont   // 継続オブジェクト
+    $this,  // this value
+    $args,  // arguments array
+    $cont   // continuation object
   ) {
-    return function ( 仮引数リスト ) {
+    return function ( parameter list ) {
       $args = arguments;
-      局所変数の宣言
-      継続オブジェクトの定義
+      local variable declaration
+      continuation object definition
       ・・・
-      return コンテキストオブジェクト;
+      return context object;
     }.apply($this, $args);
   }
 \end{Verbatim}
 
 \noindent
-ここで「仮引数リスト」は，変換前の元の関数の仮引数リストとまったく同じもの
-を使用する．
-こうすることで，仮引数と配列要素の間の特殊な関係が，期待通りに成り立ってい
-る引数配列 (Arguments オブジェクト) を作り上げることができる．
-こうしてできた Arguments オブジェクトを，{\tt \$args} 変数で保持しておくこ
-とで，以下の変換後の関数本体で利用可能にしておく．
+The "parameter list" here uses exactly the same parameter list as the 
+function before code conversion. In this way the arguments array (Arguments
+object) can be created in which the special relationship between the 
+parameter and array elements holds just as expected. By storing the Arguments
+object created this way in the \$args variable, they become useable in the 
+body of the converted function mentioned below. 
 
-変換後の関数の主な内容は，\figref{コード変換イメージ} で見たような細切れに
-されたプログラムが継続オブジェクトの並びとして表現されたものである．
-継続オブジェクトの {\tt procedure} プロパティが指す関数の内部で
-{\tt arguments} 変数の値を適切に復帰させるために，{\tt procedure} プロパテ
-ィが指す関数は基本的には次のような形を取ることになる．
+The main contents of the 
+converted function is, as shown in Figure 6, a program that has been divided
+up and represented as a sequence of continuation objects. In order to restore
+the arguments variable value in the function that the procedure property of
+each continuation object is pointing to, the general form that the function
+the procedure property points to takes is as shown below.
 
 \begin{Verbatim}
   function ($ret_val) {
     arguments = $args;
-    この継続で進める処理
-    return コンテキストオブジェクト;
+    task to process with this continuation
+    return context object;
   }
 \end{Verbatim}
 
-コンテキストオブジェクトの {\tt continuation} プロパティは次に実行するべき
-処理，つまりジャンプ先を示していると考えることができる．
-その意味で，コンテキストオブジェクトを返すことと goto 文の間にはアナロジー
-が存在する．
-これを利用して，コード変換の第一歩は入力プログラムを goto 文とラベルを用
-いた形に書き換えることである．
-すると，書き換え後の基本ブロックが継続の手続きに，goto 文が return 文にほと
-んどそのまま対応する．
-ただし，継続が必ずコンテキストオブジェクトを返すように注意しなければならない．
+The continuation property of the context object indicates the next task that
+should be executed, in other words, the jump destination. In that sense, 
+there is an analogy between returning a context object and goto statement.
+Using this, the first step in code conversion is to rewrite the input program
+to a form using goto statements and labels. After the rewrite, the basic 
+blocks will almost directly correspond to continuation procedures, as will
+the goto statements to return statements. However, care must be taken so that
+the continuation always returns a context object.
 
 \begin{figure*}[tp]
 \begin{center}
@@ -1202,7 +1142,7 @@ function fib (n) {
 }
 \end{Verbatim}
 \renewcommand{\baselinestretch}{1}\selectfont
-{\footnotesize (a) 元のプログラム}
+{\footnotesize (a) Original program}
 \vspace{3.5em}
 
 \renewcommand{\baselinestretch}{0.75}\selectfont
@@ -1223,7 +1163,7 @@ function fib ( n ) {
 }
 \end{Verbatim}
 \renewcommand{\baselinestretch}{1}\selectfont
-{\footnotesize (b) goto ラベルを用いた形に書き換えた結果}
+{\footnotesize (b) Rewritten with goto and label}
 \end{center}
 \end{minipage}
 
@@ -1281,63 +1221,59 @@ function fib ( n ) {
 46: }
 \end{Verbatim}
 \renewcommand{\baselinestretch}{1}\selectfont
-{\footnotesize (c) コード変換の最終結果}
+{\footnotesize (c) Final result}
 \end{center}
 \end{minipage}
 
 \end{tabular}
 
-\caption{コード変換の例}
-\ecaption{Example of code conversion}
-\label{コード変換の例}
+\caption{Example of code conversion}
+\label{Example of code conversion}
 \end{center}
 \end{figure*}
 
 
-\subsection{コード変換例}
-
-\figref{コード変換の例}にコード変換の例を示す．
-まずは \figref{コード変換の例}(a) のプログラムを goto とラベルを用いた形に
-書き換える．
-その結果が \figref{コード変換の例}(b) である．
-そして，基本ブロックを継続の手続きに，goto 文をコンテキストオブジェクトを返
-すように書き換えて，上で定めた変換後の関数の型にあてはめると最終的に
-\figref{コード変換の例}(c) のようになる．
+\subsection{Code Conversion Example}
 
 
-ここで，基本ブロック {\tt \$LABEL0} の書き換えで，書き換え後にはコンテキス
-トオブジェクトを返すように goto に相当するコードを補足している (9～ 11 行目)
-ことに注意されたい．
+An example of the code conversion is shown in Figure 10. First the program
+in Figure 10(a) is rewritten into a form using goto statements and labels.
+The result is shown in Figure 10(b). Then, it is further rewritten so that
+basic blocks are continuation procedures, and so that goto statements will
+return context objects. Then, by putting it into the form of the converted
+function determined above, the program will end up as shown in Figure 10(c).
+Pay special attention that, with the rewrite of basic block \$LABEL0, code 
+has been added to lines 9 through 11 that corresponds with the goto 
+statements so that context objects will be returned after the code conversion.
 
-また，return 文の書き換え方法についてはこれまで詳しく述べていなかったが，コ
-ンテキストオブジェクトの {\tt ret\_val} プロパティを用いて次の継続へ引数と
-して渡している．
-それ以外はこれまでに述べてきた置き換えを忠実に行っただけである．
+Up to this point the details regarding the method to rewrite the return 
+statement have not been discussed, but the return value should be passed to
+the next continuation using the context object ret\_val property. Other than
+that, the only thing that has been done is the replacements thus far.
 
-関数呼び出しの変換は少し複雑である．
-\ref{設計} 節で述べたように，本提案機構は変換対象コードが利用する関数を芋
-づる式に変換することはしない．
-そのような変換されない関数の代表例が組み込み関数であった．
-しかし，組み込み関数を利用しないで実際的な JavaScript プログラムを作成する
-のはほとんど不可能であるため，コード変換された関数からはコード変換された関
-数だけでなく，コード変換されていない関数も呼び出せるようにしなければならな
-い．
-これは，変換済みの関数を呼び出す場合と変換されていない関数を呼び出す場合と
-の 2 通りに，変換結果のコードで条件分岐することで対応している．
-たとえば，次のコード片: 
+The conversion of function calls is a little complex. As explained in section
+3.2, the proposed system will not convert the functions used by the code to
+be converted in a cascading fashion. The representative examples of those 
+functions that would not be converted are built-in functions. However, it 
+is nearly impossible to write a practical JavaScript program without using
+any built-in functions, so it must be possible for converted functions with
+converted code to call other converted functions, as well as unconverted. 
+To handle this requirement, the resulting code branches on the condition; 
+one case for converted functions, the other for unconverted. For example, 
+refer to the following code fragment:
 
 \begin{Verbatim}
   r = o.m(x, y);
 \end{Verbatim}
 
 \noindent
-は，以下のように変換される．
+is converted into the code below.
 
 \begin{Verbatim}
   var $LABELa = {
     procedure: function ($ret_val) {
       ・・・
-      if (o.m がコード変換済みの関数である) {
+      if (o.m is converted code) {
         return o.m(o, [x, y], $LABELb);
       } else {
         return { continuation: $LABELb,
@@ -1358,18 +1294,17 @@ function fib ( n ) {
 \end{Verbatim}
 
 \noindent
-上のように，コード変換されている関数の場合には this 値，引数リスト，継続
-を引数にして呼び出すとコンテキストオブジェクトが返されるため，それをそのま
-ま返せばよい．
-変換されていない関数の場合には，その場で通常どおりに呼び出して，その戻り値
-をコンテキストオブジェクトの {\tt ret\_val} プロパティの値として返す．
-関数呼び出しを変換する際には，実引数リストの中に関数呼び出し式が入れ子にな
-っていないように，予め前へ括り出しておかねばならない．
-これは関数呼び出しを含むほとんどすべての式についても同様である．
+As shown above, in the case of a converted function, call it with passing 
+the value, argument list, and continuation, then, just return the result, 
+because the converted function will return a context object. In the case of
+an unconverted function, it is called as usual, and the return value is 
+returned as the ret\_val property of the context object. When a function call
+is converted, be sure that function calls are not nested inside of its 
+argument list. This is the same for other types of expressions as well.
 
 
 
-\section{評価} \label{評価}
+\section{Evaluation} \label{Evaluation}
 
 \begin{figure*}[p]
 	\begin{center}
@@ -1377,9 +1312,8 @@ function fib ( n ) {
 		\begin{center}
 			\includegraphics[scale=0.32]{screenshot_bbs.eps}
 		\end{center}
-		\caption{ツリー掲示板実行画面}
-		\ecaption{Tree BBS's execution screen}
-		\label{ツリー掲示板実行画面}
+		\caption{Tree BBS's execution screen}
+		\label{Tree BBS's execution screen}
 
 		\vspace{2em}
 
@@ -1420,7 +1354,7 @@ function backgroundLoad (ids, cont) {
 \end{Verbatim}
 				\renewcommand{\baselinestretch}{1}\selectfont
 				\begin{center}\footnotesize
-					(a) Prototype を用いた記述
+					(a) Implemenmtation with Prototype
 				\end{center}
 			\end{minipage}
 			
@@ -1451,87 +1385,83 @@ function backgroundLoad (ids) {
 \end{Verbatim}
 				\renewcommand{\baselinestretch}{1}\selectfont
 				\begin{center}\footnotesize
-					(b) 提案機構を用いた記述
+					(b) Implementation with the proposed system
 				\end{center}
 			\end{minipage}
 		\end{tabular}
-		\caption{バックグラウンドで先読みを行う処理の記述}
-		\ecaption{Implementations of background preloading}
-		\label{先読み記述}
+		\caption{Implementations of background preloading}
+		\label{Implementations of background preloading}
 
 	\end{center}
 \end{figure*}
 
-JavaScript のサブセット言語をサポートしたプロトタイプを実装し，提案機構の評
-価を行った．
-現在プロトタイプがサポートしている構文は，if 文，while 文，try-catch 文であ
-るが，これだけで基本的なプログラムは記述できる．
+We implemented a prototype supporting a JavaScript subset language and 
+evaluated the proposed system. Currently, the prototype only supports most
+of the expressions, if statements, while statements, and try-catch statements,
+but these are sufficient to write basic programs.
 
-まず定性的評価として実際に簡単な Ajax アプリケーションを実装し，提案機構の
-記述性について評価を行った．
-次に，提案機構を用いることで生じるオーバヘッドについて，定量的評価を行う．
+First, as a qualitative evaluation, we implemented a simple Ajax application,
+and evaluated the descriptivity of the proposed system. Next, a quantitative
+evaluation was done regarding the overhead of the proposed system.
 
 
-\subsection{記述性} \label{記述性}
+\subsection{Descriptivity} \label{Descriptivity}
 
-従来手法との記述性を比較するため，具体的なアプリケーションとして 
-\figref{ツリー掲示板実行画面} のようなツリー掲示板を Ajax アプリケーション
-として 2 種類実装して評価を行った．
-1 つは提案機構のプロトタイプを用いたもの，もう 1 つは
-Prototype\cite{Prototype} を用いて実装したものである．
-Prototype は Ajax 用の代表的ライブラリとして広く普及しており，非同期通信だ
-けでなく GUI 操作用のライブラリなど多数のライブラリの集合である．
-Prototype の非同期通信ライブラリは XMLHttpRequest のラッパーとして構築され
-ており，イベント駆動型のインタフェースとなっている．
-そのため，\ref{Ajax プログラミングの問題点} 節で述べた問題を抱えている．
+In order to compare with the descriptivity of the traditional method, in a
+concrete application, the simple tree structured bulletin board system shown
+in Figure 11 was implemented in Ajax using two different methods and then 
+evaluated. One application was implemented with the proposed system prototype,
+and the other was implemented with Prototype\cite{Prototype}. Prototype is a widely-used
+library for Ajax, and can do not only asynchronous communications, but also
+includes a GUI library and a collection of many others. Prototype's 
+asynchronous communications library is constructed as an XMLHttpRequest 
+wrapper, and uses an event driven interface. For this reason, the problem 
+described in section 2.2.2 will be present.
 
-ツリー掲示板は，記事のデータを最初にすべて読み込むのではなく，子ノードの記
-事を表示するよう指示を受けてから非同期通信によってデータを取得するよう，要
-求駆動で動作する．
-また要求がなくても，バックグラウンドで非同期通信を行い，データの先読みを行
-う．
+The tree bulletin board does not read article data all at once. It acquires
+data via asynchronous communications after receiving a request to display 
+child node articles of each article in a demand driven operation. If there
+is no request, the data will be preloaded in the background with asynchronous
+communications.
 
-先読み処理を行う手続き {\tt backgroundLoad} の実際の記述は，
-\figref{先読み記述} のようになっている．
-まず \figref{先読み記述}(b) の提案機構を用いたプログラムから説明する．
-{\tt backgroundLoad} は読み込みたい記事の ID を配列で受け取り，それぞれに対
-して {\tt getArticle} を適用する．
-実際の通信処理はこの {\tt getArticle} の中で，{\tt Thread.Http.get} メソッ
-ドによって行われる．
-従って，各記事のデータを取得するごとに，1 回の HTTP 通信が行われる．
-{\tt backgroundLoad} では，記事のデータを取得したら，その子ノード記事に対し
-て {\tt backgroundLoad} を再帰的に適用していく．
-ツリー掲示板なので，再帰的にノードを辿ることでツリー全体を深さ優先で順に読
-み込むことができる．
+The actual description of the backgroundLoad procedure to preload data is 
+shown in Figure 12. First the program using the proposed system in Figure 
+12(b) will be explained. backgroundLoad accepts the IDs of the articles that
+the user wants to load as an array. For each article, getArticle is applied.
+The actual communications processing is performed in this getArticle with 
+the Thread.Http.get method. Therefore, each time the data for an article is
+acquired, one HTTP connection is established. Once backgroundLoad has 
+obtained the article data, backgroundLoad is applied recursively to the child
+node articles. Because it is tree structured, by traversing the nodes 
+recursively, the entire tree can be read in depth-first order.
 
-一方で，Prototype を用いた場合の記述は \figref{先読み記述}(a) のようになる．
-本質的には提案機構を用いているものと同じことをしているのだが，こちらでは {\tt
-backgroundLoad} での配列に対する繰り返しが把握しづらくらっている．
-実装では関数 {\tt loop} を間接再帰呼び出しすることでループを作り出している
-が，これは制御構文を用いずに制御フローをハンドコーディングしていることに相
-当し，可読性・保守性の面で難がある．
-これは通信処理を行っている関数 {\tt getArticle} が，イベント駆動型のインタ
-フェースであることに起因している．
-また，この手法では，通信の中でエラーが発生した場合にそれを呼び出し側に通知
-して例外処理させるのが困難である．
-対して提案機構を用いた実装では，発生した例外は {\tt backgroundLoad} の呼び
-出し側へと通常通り通知される．
-このように，Prototype を用いた実装では \ref{Ajax プログラミングの問題点} 節であ
-げた問題が浮き彫りになっていることがわかる．
+On the other hand, the tree bulletin board implemented with Prototype is 
+shown in Figure 12(a). Essentially the approach is the same as when the 
+proposed system was used, however this time the iteration for the array in
+backgroundLoad are more difficult to comprehend. The implementation creates
+the loop by calling the function loop with an indirect recursive call. This
+is because control flow is hand coded without the use of control-flow 
+statements. As a result, the program is lacking in terms of readability and
+maintainability. This is caused by the fact that the function doing the 
+communications processing, getArticle, is an event driven interface. Also,
+using this method, if an error in communication occurs, it is difficult to
+send a notice to the caller for exception handling. Compared to this, when
+using the proposed system implementation, exceptions are sent to the caller
+of backgroundLoad as normal. Thus, we see that the implementation using the
+Prototype has encountered the problems mentioned in section 2.2.2.
 
 \begin{table}[tb]
-	\caption{プログラム行数と関数定義数の比較}
-	\ecaption{Comparison of lines and functioins of code}
-	\label{プログラム行数と関数定義数の比較}
+	\caption{Comparison of lines and functioins of code}
+	\label{Comparison of lines and functioins of code}
 	\begin{center}
 		\begin{tabular}{|l||c|c|}
 		\hline
-		                            &  コード行数     &  関数の数  \\
+		                            &  Line of codes     &  Number of functions  \\
 		\hline
 		\hline
-		Prototype の利用            &  156            &  27        \\
+		Prototype            &  156            &  27        \\
 		\hline
-		提案機構の利用 (変換前)     &  137            &  15        \\
+		Proposed system     &  137            &  15        \\
 		\hline
 		\end{tabular}
 	\end{center}
@@ -1539,9 +1469,8 @@ backgroundLoad} での配列に対する繰り返しが把握しづらくらっている．
 
 \begin{table*}[t]
 	\begin{center}
-		\caption{提案機構の使用/未使用での実行時間比較 (単位:秒)}
-		\ecaption{Comparison of execution times (in seconds)}
-		\label{マイクロベンチ}
+		\caption{Comparison of execution times (in seconds)}
+		\label{microbench}
 		\small
 		\begin{tabular}{|c||r|r|r|r|r|r|}
 		\hline
@@ -1555,204 +1484,176 @@ backgroundLoad} での配列に対する繰り返しが把握しづらくらっている．
 		  &  \multicolumn{1}{c|}{\hspace{0.25em}prime\hspace*{0.25em}}  &  \multicolumn{1}{c|}{\hspace{1em}fib\hspace*{1em}}  \\
 		\hline
 		\hline
-		提案機構使用    &  17.72  &  9.39  &  10.83  &  6.53  &  4.09  &  1.77  \\
+		w/ the proposed system    &  17.72  &  9.39  &  10.83  &  6.53  &  4.09  &  1.77  \\
 		\hline
-		提案機構未使用  &   0.06  &  0.15  &   0.08  &  0.09  &  0.07  &  0.02  \\ 
+		w/o the proposed system  &   0.06  &  0.15  &   0.08  &  0.09  &  0.07  &  0.02  \\ 
 		\hline
-		使用 / 未使用   &    292  &    61  &    144  &    69  &    59  &    98  \\
+		ratio   &    292  &    61  &    144  &    69  &    59  &    98  \\
 		\hline
 		\end{tabular}
 	\end{center}
 \end{table*}
 
 \begin{table*}[t]
-	\caption{記事データの読み込みに要した時間 (単位:秒)}
-	\ecaption{Required time to load articles (in seconds)}
-	\label{マクロベンチ}
+	\caption{Required time to load articles (in seconds)}
+	\label{macrobench}
 	\begin{center}
 		\small
 		\begin{tabular}{|c||r|r|r|}
 		\hline
 		                      &  Mozilla Firefox 2.0.0.3  &  Internet Explorer 7.0.5730.11  &  Opera 9.20      \\
 		\hline
-		提案機構              &  16.6 $\pm$ 1.6           &  17.7 $\pm$ 1.3                 &  14.8 $\pm$ 1.3  \\
+		Proposed system              &  16.6 $\pm$ 1.6           &  17.7 $\pm$ 1.3                 &  14.8 $\pm$ 1.3  \\
 		\hline
 		Prototype             &  13.4 $\pm$ 1.9           &  16.3 $\pm$ 1.5                 &  14.8 $\pm$ 1.0  \\
 		\hline
-		提案機構 / Prototype  &  1.2                      &  1.1                            &  1.0             \\
+		ratio  &  1.2                      &  1.1                            &  1.0             \\
 		\hline
 		\end{tabular}
 	\end{center}
 \end{table*}
 
-次に提案機構の効果を定量的に示す．
-ツリー掲示板の 2 種類の実装それぞれについて，コードの行数と定義している関数
-の数を \tabref{プログラム行数と関数定義数の比較} に示した
-\footnote{ただし，GUI のためのコードは両者共通であるため，表の値
-から除外してある．}．
-これまでに述べたように，イベント駆動型の Ajax プログラムでは各イベントハン
-ドラが関数として定義され，また関数を渡し合うことで制御フローを記述している．
-そのため，関数の総数がプログラムの複雑度の目安となる．
+Next we will look at the effects of the proposed system quantitatively. The
+number of lines of code and the number of function definitions of both 
+implementations of the tree bulletin board are shown in Table 2\footnote{Both
+share the code for the GUI, so it has been removed from the chart.}. As 
+explained up to this point, in event driven Ajax programming each event 
+handler is defined as a function, and functions pass to each other to achieve
+control flow. This causes the total number of functions to increase and 
+complicate the program.
 
-まず，行数については大きな差異はない．
-これは本提案機構が実装の再利用をするためのものではないことを考えれば，当然
-の結果である．つまり，プログラマは自分が実装すべき処理については，自分で面
-倒を見なくてはならないためである．そのため，どちらも概ね同じ行数となる．
-一方で関数定義の数では大きな差が現れている．
-Prototype を用いた場合に比べて，提案機構を用いた場合にはおよそ半分の関数で
-記述することができている．
-このことから，提案機構がプログラムを通して複雑さの解消に寄与していると判断
-できる．
-
-
-\subsection{オーバヘッド} \label{オーバヘッド}
-
-2 種類のベンチマークプログラムを，3 つの処理系に対して実行し，提案機構を使
-用した際のオーバヘッドについて測定を行った．
-1 つめのベンチマーク prime は 3000 番目の素数を求めるもので，処理の大半は 
-while 文によるループである．
-もうひとつの fib は 20 番目のフィボナッチ数を求めるもので，こちらは関数の再
-帰的呼び出しが処理の大半を占める．
-測定に用いた環境は，CPU が Pentium 4 3GHz，メモリは 1 GB，OS は Windows XP
-Professional SP2 である．
-
-\tabref{マイクロベンチ} に測定結果を示す．
-全体的に 59 倍から 292 倍のオーバヘッドが観測されている．
-処理系によって結果が異なるため一概には云えないが，概ね while ループに対する
-オーバヘッドが大きいと考えられる．
-提案機構を使用したプログラムでは，コード変換の結果ジャンプに相当する部分が
-return と関数呼び出しに書き換えられるため，これによる速度低下が大きく出てい
-ると推測される．
-
-実際は，本提案機構は主に非同期通信が必要となるプログラムで使用されることを
-想定しており，上のオーバヘッドは通信遅延に比べて十分に小さいことが予想される．
-\ref{記述性} 節で挙げたツリー掲示板を用いて，記事データをバックグラウンドで
-読み込むのに要する時間を測定することで，そのことを確認した．
-評価に用いた記事データは全 303 件，計 807KB で，各記事の大きさは 355 バイト
-から 30KB まで様々であり，その平均サイズは 2665 バイトである．
-\ref{記述性} 節で述べたように，このツリー掲示板は記事を 1 つ取得する度に
-1 回の HTTP 通信を行うので，合計 303 回の HTTP 通信を行う．
-クライアント機として前述の PC を，サーバ機として CPU Pentium M 1.2GHz，メモ
-リ 512MB，OS Windows XP Professional SP2 の PC を用いて，両者を 100Mbps 
-Ethernet で接続して測定を行った．
-使用したサーバソフトウェアは Apache/2.0.59 (Win32) mod\_perl/2.0.3 Perl/v5.8.8 である．
-結果を \tabref{マクロベンチ} に示す．
-表のように，提案機構による差は誤差に隠れて見えなくなっている．
-そのため，実用上は提案機構のオーバヘッドが深刻な問題になることは少ないと考
-えられる．
+There is a not a large difference in the number of lines of code. This is 
+because the proposed system is not meant to reuse the implementation. In 
+other words, the programmers must write all of the code that they have to 
+implement. Thus, both will be approximately the same number of lines. On the
+other hand, there is a large difference in the number of defined functions.
+Compared to the Prototype, it was possible to write the program with the 
+proposed system using about half the number of functions. From these results,
+it can be seen that the proposed system succeeds in reducing the complexity
+of the program.
 
 
+\subsection{Overhead} \label{Overhead}
 
-\section{関連研究}
+We measured the overhead of the proposed system by executing two types of 
+benchmark programs on three different kinds of Web browsers. One benchmark
+program - prime, calculates the 3000th prime number, and most of the 
+processing was used in a while loop. The other - fib, calculates the 20th 
+Fibonacci number, and in this case most of the processing was occupied by 
+recursive function calls. The environment used for measurement was a computer
+with a Pentium 4 3Ghz processor, 1GB RAM, and Windows XP Professional SP2 
+as the OS.
 
-本研究では継続ベースの並行処理を応用したが，これは関数型言語，特に継続が第
-一級の対象である言語では以前から良く知られている手法である \cite{Shivers,Wand}．
-このような言語ではプログラムの任意の時点で継続が取得できるため，現在のコン
-テキストの取得・保存が容易であることが，その理由である．
-しかしそのような言語の上でも，プリエンプティブなスレッド切り替えを実現する
-ことは，一般には容易ではない．
+Table 3 shows the measurement results. Overall, an overhead of 59 to 292 
+times was observed. Because the results vary depending on the type of browser,
+generalizations cannot be made, but it can be said that the overhead relating
+to the while loop is larger. In the program using the proposed system, each
+code corresponding with a jump in the original source was converted into a
+return and function call. Measurements showed a great loss of speed due to
+this point.
 
-JavaScript 処理系にも，継続を第一級の計算対象としてしている Rhino\cite{Rhino}
-がある．
-しかしこれは例外的な処理系であり，JavaScript の標準仕様 \cite{ECMA262} では
-継続は第一級の計算対象ではない．
-また現在のところ， Rhino は一般的な Web ブラウザに組み込まれてはいない．
-本研究は Ajax を主たる対象分野としているため，Web ブラウザに組み込まれてい
-ない Rhino は対象外とした．
-しかし，本提案機構のコード変換器の一部は，Rhino のコードを JavaScript に移
-植することで利用している．
+The proposed system mainly targets programs that require asynchronous 
+communications, and it is expected that compared to communications delays 
+the overhead will be small enough. This was confirmed by using the tree 
+bulletin board introduced in section 5.1, and measuring the time required 
+to load the article data in the background. The article data used for the 
+evaluation included a total of 303 articles, a total of 807 KB, each article
+size varied between 355 bytes and 30 KB, and the average size was 2665 bytes.
+As explained in section 5.1, in order to retrieve one article the tree 
+bulletin board establishes one HTTP connection, so it performed a total of
+303 HTTP communications. The client PC was the previously mentioned machine,
+and the server machine was Pentium M 1.2 Ghz, 512 MB RAM, Windows XP 
+Professional SP2 OS PC. Both machines were connected via 100Mbps Ethernet.
+The server software used was Apache/2.0.59 (Win32) mod\_perl/2.0.3 Perl/v5.
+8.8. The results of the measurements are shown in chart 4. As indicated by
+the chart, the difference in the proposed system is hidden in the error and
+not noticeable. Thus, in practical use the overhead of the proposed system
+will not be a serious problem.
 
-本研究では JavaScript で継続を扱えるようにするため，プログラムを継続渡し形
-式 (CPS) にコード変換する手法 \cite{Appel,Danvy}を応用した．
-継続渡し形式では，関数呼び出しの際に必ず，その関数のあとに実行すべき関数 
-(継続) を引数として渡す．
 
-そして，関数からのリターンは引数として渡された継続を呼び出すことで実現され
-る．
-これは機械語にたとえて云うと概ね，サブルーチンを呼び出す際に明示的にリター
-ンアドレスを渡していることに相当する．
-こうすることで関数のコールとリターンによる制御フローをプログラムから操作で
-きるよう顕在化させることができ，それによって継続を値として取得・保存できるよ
-うにしているのである．
+\section{Related Research}
 
-このようなコード変換を用いた手法は，ある種のマクロアプローチと捉えることが
-できる．
-Steele は RABBIT\cite{RABBIT} において Scheme プログラムを MacLISP にコンパ
-イルしているが， Lisp 方言から Lisp 方言への変換として見れば，ここで Scheme
-はある種マクロのような役割を果たしている．
-RABBIT ではこの方法で {\tt call/cc} も実装している．
-本提案手法は，同様のことを JavaScript から JavaScript への変換として実践し
-ている．
+Continuation-based concurrency, which this research used, is a well-known 
+method for functional programming languages, especially for languages in 
+which continuation is a first-class object\cite{Shivers,Wand}. This is because with those
+languages continuation of the program being executed can be acquired at an
+arbitrary point, which makes the context acquisition and storage easy. 
+However in those languages, generally it is not so easy to achieve preemptive
+scheduling.
 
-関数型以外の言語でコード変換により並行処理を実現した例として Li と Zdancewic
-の研究 \cite{JavaCard} がある．
-これはスレッドが存在しない Java 環境である JavaCard において，並行動作する
-スレッドを用いたプログラミングスタイルを可能としたものである．
-JavaCard アプリケーションはマスタとなるホスト端末とスレーブとなるカードデバ
-イスの上で動作し，両者が非同期で通信するマスタ・スレーブ型プログラミングで
-記述される．
-マスタとスレーブの間の非同期通信はイベント駆動型で記述されるため，本研究で
-Ajax プログラミングの複雑さの要因として挙げた制御フローの問題が，JavaCard 
-プログラミングにおいても存在している．
-Li と Zdancewic はこの問題を，マスタとスレーブのそれぞれに 1 つずつ存在する
-スレッドが処理を委譲しあうことで実行を進めるように書かれたプログラムを，
-JavaCard の規格に合致するマスタ・スレーブ型プログラムにコード変換することで
-解決を図っている．
-このように，Li と Zdancewic の研究と本研究には多くの類似点が存在する．
-しかし，本研究がコード変換で継続を利用したのに対し，彼らはよりアドホックな
-手段に拠っている．
-また，彼らはマスタとスレーブの両方で合わせて 2 つのスレッドが存在する環境を
-構築したが，本研究ではクライアントである Web ブラウザの上にマルチスレッド環
-境を構築することで問題の解決を狙っており，Web サーバには一切関与していない
-点が大きく異なっている．
+Rhino\cite{Rhino} is a JavaScript implementation which places continuation as its 
+first-class object. However, it is an exception, and at the moment of writing
+continuation is not a first-class object in JavaScript standard 
+specifications\cite{ECMA262}. Also, Rhino is not included in the popular Web browsers. 
+Since this research was focusing mainly on Ajax, Rhino was left out of scope.
+However, the proposed system uses Rhino code as parts of the code converter
+by porting it to JavaScript.
+
+In this research, in order to allow JavaScript to handle continuation, we 
+used the method of converting program codes into continuation-passing style
+(CPS)\cite{Appel,Danvy}. In CPS, when function calls are made the function to be executed
+after that function (continuation) must be passed as an argument. Then, the
+return from the function is achieved by calling the continuation that was 
+passed as an argument. This is similar to explicitly passing a return address
+when a subroutine is called in machine language. This allows the programs 
+to achive control flow while keeping function calls and returns accessible,
+and have the continuation a first-class object, that can be retrieved or 
+stored as a value.
+
+This type of method that uses code conversion can be regarded as one type 
+of macro-approach. RABBIT\cite{RABBIT} compiles Scheme programs into MacLISP programs.
+Considering it as conversion from a Lisp-dialect to another Lisp-dialect, 
+here, Scheme is taking the role of a type of macro. In RABBIT, call/cc is 
+also implemented with this method. Our proposed method is the same, but it
+performs conversion from JavaScript into JavaScript.
+
+Li and Zdancewic's work\cite{JavaCard} is an example of achieving concurrent processing 
+by code conversion in a programming language other than functional languages.
+Their research made programming with threads possible on JavaCard, a Java 
+Environment in which threads do not exist. JavaCard applications run on the
+combination of a host as master, and a card device as slave. The applications
+are programmed in master-slave programming model using asynchronous 
+communications. Because the asynchronous communication between the master 
+and slave is written in event driven style, the control-flow problem causing
+Ajax complexity mentioned in this paper also exists in JavaCard programming.
+Li and Zdancewic planned to solve the problem with the concurrent thread 
+programming model, in which the master and the slave each have a single 
+thread and they perform processing yielding their execution to each other,
+and convert the code to conform to the JavaCard spec master-slave style 
+program. In this way, the research done by Li and Zdancewic, and this 
+research have many commonalities. However, while the code conversion for this
+researched used continuation, Li and Zdancewic used a more ad hoc approach.
+Another point where the two methods differ greatly is that Li and Zdancewic
+'s solution is constructed in an environment using threads on both the master
+and slave, while our research aims to construct a multithreaded environment
+just on the client, the Web browser in this case, to resolve the problem, 
+and the Web server is not involved at all.
 
 
 
-\section{おわりに}
+\section{Conclusion}
 
-本論文では，Ajax アプリケーション開発を複雑・困難なものとしている制御フロー
-問題を軽減するため，イベント駆動型プログラミングに代わりマルチスレッド・プ
-ログラミングで Ajax アプリケーションを記述することを提案した．
-また実際に JavaScript 上でマルチスレッドを利用可能にするため，マルチスレッ
-ド・ライブラリのプロトタイプを実装し，その効果を確認した．
-本提案機構は可搬性を考慮し，継続ベースの並行処理とコード変換を応用することで
-JavaScript 処理系には一切手を入れることなくマルチスレッド環境を実現した．
+In order to reduce the complexity and difficultly of control flow in Ajax 
+application development, this research proposes writing Ajax applications 
+with multithreaded programming, rather than with event driven programming.
+Also, to make multithreaded programming possible in JavaScript, a 
+multithreaded library prototype was implemented and its effectiveness 
+confirmed through testing. The proposed system created a multithreaded 
+environment using continuation-based concurrency and code conversion, without
+altering the JavaScript implementation, and preserving portability.
 
-実際に提案機構を用いて Ajax アプリケーションを実装することで一定の有効性
-を検証できたが，今後いっそうの実例とユースケースの蓄積が必要である．
-また，提案機構によって変換されたコードには大きなオーバヘッドが存在するため，
-今後実装の改善により高速化することが望まれる．
-特に，変換結果のコードを最適化すれば，オーバヘッドの削減に大きな効果が望む
-ことができると考えられる．
+Consistent effectiveness could be verified using the proposed system by 
+actually implementing an Ajax application, but moving forward it is necessary
+to accumulate more practical examples and use case results. Also, because 
+the code converted with the proposed system has a large overhead, it is hoped
+that the implementation can be improved and speed up in the future. 
+Specifically, it is expected that if the conversion result code can be 
+optimized, it will have a great impact on overhead reduction.
 
 
 
-\bibliographystyle{ipsjsort}
+\bibliographystyle{abbrv}
 \bibliography{references.bib}
-
-
-
-\begin{biography}
-\nomember{牧 大介}
-1982年生．
-2005年国際基督教大学教養学部理学科情報科学専攻卒．
-2007年電気通信大学大学院電気通信学研究科情報工学専攻修士課程修了．
-2007年4月より同研究科同専攻研究生として在籍中．
-プログラミング言語とその処理系，特に動的言語に興味を持つ．
-%
-\member{岩崎 英哉}
-1960年生．1983年東京大学工学部計数工学科卒業．
-1988年東京大学大学院工学系研究科情報工学専攻博士課程修了．
-同年同大学計数工学科助手．
-1993年同大学教育用計算機センター助教授．
-その後，東京農工大学工学部電子情報工学科助教授，
-東京大学大学院工学系研究科情報工学専攻助教授，
-電気通信大学情報工学科助教授を経て，
-2004年より電気通信大学情報工学科教授．
-工学博士．
-記号処理言語，関数型言語，システムソフトウェアなどの研究に従事．
-情報処理学会，日本ソフトウェア科学会，ACM各会員．
-\end{biography}
 
 
 \end{document}
