@@ -1,40 +1,35 @@
-%\documentclass{sigplanconf}
-\documentclass{ipsjpapers}
-
+\documentclass{acm_proc_article-sp}
 \usepackage{fancyvrb}
 \usepackage{graphicx}
 
 
+
 \begin{document}
 
-%\authorpermission
-%\CopyrightYear{2007} 
+\title{JavaScript Multithread Framework \\
+       for Asynchronous Processing
+       \titlenote{This work is partially assisted by Exploratory Software Project 2006 from IPA (Information-technology Promotion Agency, Japan).}}
 
-%\title{JavaScript Multithread Framework for Asynchronous Processing
-%       \titlenote{This work is partially assisted by Exploratory Software Project 2006 from IPA (Information-technology Promotion Agency, Japan).}}
+\numberofauthors{2}
+\author{
+\alignauthor
+Daisuke Maki \\
+       \affaddr{Graduate School of Electro-Communications}\\
+       \affaddr{The University of Electro-Communications}\\
+       \email{maki@ipl.cs.uec.ac.jp}
+\alignauthor
+Hideya Iwasaki \\
+       \affaddr{Department of Computer Science}\\
+       \affaddr{The University of Electro-Communications}\\
+       \email{iwasaki@cs.uec.ac.jp}
+}
 
-%\authorinfo{Daisuke Maki}
-%           {Graduate School of Electro-Communications \\
-%            The University of Electro-Communications}
-%           {maki@ipl.cs.uec.ac.jp}
-%\authorinfo{Hideya Iwasaki}
-%           {Department of Computer Science \\
-%            The University of Electro-Communications}
-%           {iwasaki@cs.uec.ac.jp}
+\date{30 Augut 2007}
 
-% 和文タイトル
-\title{JavaScript Multithread Framework for Asynchronous Processing}
-
-% 所属ラベルの定義 (和文と英文は「\\ 」で区切ってください)
-\affilabel{UECGS}{Graduate School of Electro-Communications, The University of Electro-Communications}
-\affilabel{UEC}{Department of Computer Science, The University of Electro-Communications}
-
-% 和文氏名 
-\author{Daisuke Maki\affiref{UECGS}\and
-	Hideya Iwasaki\affiref{UEC}}
+\maketitle
 
 
-\begin{eabstract}
+\begin{abstract}
 Although Ajax is widely used in the development of Web applications, it is
 well known that Ajax development is much more difficult than traditional 
 Web development.
@@ -56,8 +51,8 @@ using the library.
 The overhead of the converted programs is not a serious problem in practice 
 because the overhead is smaller enough than communication delay of Ajax 
 applications.
-\end{eabstract}
-\maketitle
+\end{abstract}
+%\maketitle
 
 
 
@@ -137,25 +132,25 @@ executed non-preemptively on the UI-thread. The system is such that while
 one event handler is being executed, no other events can be executed at the
 same time, nor can they interrupt the event handler currently being executed.
 
-\begin{figure}[tb]
+\begin{figure}[tbp]
 \begin{center}
 \footnotesize
-\includegraphics[scale=0.349]{UI-thread-image-a.eps}
+\includegraphics[scale=0.38]{UI-thread-image-a.eps}
 \begin{center}\footnotesize
 (a) Set timeout event
 \end{center}
 \vspace{0.5em}
-\includegraphics[scale=0.349]{UI-thread-image-b.eps}
+\includegraphics[scale=0.38]{UI-thread-image-b.eps}
 \begin{center}\footnotesize
 (b) Execute handler fot mouse click
 \end{center}
 \vspace{0.5em}
-\includegraphics[scale=0.349]{UI-thread-image-c.eps}
+\includegraphics[scale=0.38]{UI-thread-image-c.eps}
 \begin{center}\footnotesize
 (c) Arrived at the time of timeout
 \end{center}
 \vspace{0.5em}
-\includegraphics[scale=0.349]{UI-thread-image-d.eps}
+\includegraphics[scale=0.38]{UI-thread-image-d.eps}
 \begin{center}\footnotesize
 (d) Execute the handler for timeout event
 \end{center}
@@ -239,8 +234,7 @@ In order to communicate from JavaScript to the Web server, the XMLHttpRequest
 object is used. The basic usage of XMLHttpRequest is shown in Figure 
 \ref{XMLHttpRequest}.
 
-\begin{figure}[tb]
-\renewcommand{\baselinestretch}{0.75}\selectfont
+\begin{figure}[tbp]
 \begin{Verbatim}[frame=single]
  1: var req = new XMLHttpRequest();
  2: req.open("GET", url, true);
@@ -254,7 +248,6 @@ object is used. The basic usage of XMLHttpRequest is shown in Figure
 10: };
 11: req.send(null); 
 \end{Verbatim}
-\renewcommand{\baselinestretch}{1}\selectfont
 \caption{Example of use of XMLHttpRequest}
 \label{XMLHttpRequest}
 \end{figure}
@@ -302,10 +295,9 @@ applications are written in an event driven style. This means that in order
 to get the communication results, the event handler being executed must first
 be stopped. Practical application programs must communicate multiple times
 to complete a single job, so using this method could cause the program to 
-be divided at each communication.
+be divided at each {\sf communication}.
 
-\begin{figure}[tb]
-\renewcommand{\baselinestretch}{0.75}\selectfont
+\begin{figure}[tbp]
 \begin{Verbatim}[frame=single]
  1: var req = new XMLHttpRequest();
  2: req.open("GET", url, true);
@@ -316,7 +308,7 @@ be divided at each communication.
  7:   if (req.readyState == 4) {
  8:     if(req.status == 200) {
  9:       var text = req.responseText;
-10:       text に変更を加える
+10:       Modify text
 11:       req.open("POST", url, true);
 12:       req.onreadystatechange=handler2;
 13:       req.send(text);
@@ -340,20 +332,18 @@ be divided at each communication.
 31:   document.write("ERROR");
 32: }
 \end{Verbatim}
-\renewcommand{\baselinestretch}{1}\selectfont
 \begin{center}\footnotesize
 (a) Implementation with asynchronous communication
 \end{center}
 \vspace{0.5em}
 
-\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
 try {
   var req = new XMLHttpRequest();
   req.open("GET", url, false);
   req.send(null);
   if (req.status != 200) throw "ERROR";
-  text に変更を加える
+  Modify text
   req.open("POST", url, false);
   req.send(text);
   if (req.status != 200) throw "ERROR";
@@ -362,7 +352,6 @@ try {
     document.write(e);
 }
 \end{Verbatim}
-\renewcommand{\baselinestretch}{1}\selectfont
 \begin{center}\footnotesize
 (b) Implementation with synchronous communication
 \end{center}
@@ -503,7 +492,7 @@ conversions before run-time can save CPU time.
 	\label{List of public methods}
 	\begin{tabular}{|l|l|}
 		\hline
-		\multicolumn{2}{|l|}{staticメソッド}  \\
+		\multicolumn{2}{|l|}{static methods}  \\
 		\hline
 		{\tt compile(f)}  &  code-converts function f  \\
 		\hline
@@ -522,7 +511,7 @@ conversions before run-time can save CPU time.
 		{\tt Http.post(u, b)}  &  submits string {\tt b} to URL {\tt u} via HTTP POST, then returns the response body  \\
 		\hline
 		\hline
-		\multicolumn{2}{|l|}{instanceメソッド}  \\
+		\multicolumn{2}{|l|}{instance methods}  \\
 		\hline
 		{\tt join()}  &  stops the current thread until the target thread completes its work  \\
 		\hline
@@ -548,8 +537,7 @@ to retrieve data from a specified URL and display the contents. To show that
 the Web browser is not frozen while communicating with the server, a simple
 animation will be shown in the status bar.
 
-\begin{figure}[tb]
-\renewcommand{\baselinestretch}{0.75}\selectfont
+\begin{figure}[tbp]
 \begin{Verbatim}[frame=single]
  1: function load (url) {
  2:   var th = Thread.create(nowLoading);
@@ -574,7 +562,6 @@ animation will be shown in the status bar.
 21:
 22: Thread.create(load, "http://...");
 \end{Verbatim}
-\renewcommand{\baselinestretch}{1}\selectfont
 \caption{Example of use of the proposed system}
 \label{Example of use of the proposed system}
 \end{figure}
@@ -668,8 +655,7 @@ changing the meaning\footnote{Figure 5 is an image to show an example of the
 code rewrite. The actual rewrite is more complex, and will be explained in
 future sections.}.
 
-\begin{figure}[b]
-\renewcommand{\baselinestretch}{0.75}\selectfont
+\begin{figure}[tbp]
 \begin{Verbatim}[frame=single]
 function f ( ) {
   var c = getc();
@@ -677,12 +663,10 @@ function f ( ) {
   document.write(c, "\n");
 }
 \end{Verbatim}
-\renewcommand{\baselinestretch}{1}\selectfont
 \begin{center}\footnotesize
 (a) Original program
 \end{center}
 \vspace{0.5em}
-\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
 function f ( ) {
   var c = getc();
@@ -692,7 +676,6 @@ function f ( ) {
   rest();
 }
 \end{Verbatim}
-\renewcommand{\baselinestretch}{1}\selectfont
 \begin{center}\footnotesize
 (b) Rewriting result
 \end{center}
@@ -716,7 +699,7 @@ achieved the goal of making multithreaded programming possible without
 modifying the JavaScript implementation and maintained compatibility with 
 existing systems.
 
-\begin{figure}[tb]
+\begin{figure}[tbp]
 \begin{center}
 \includegraphics[scale=0.38]{divide.eps}
 \end{center}
@@ -724,9 +707,9 @@ existing systems.
 \label{Image of code conversion}
 \end{figure}
 
-\begin{figure}[tb]
+\begin{figure}[tbp]
 \begin{center}
-\includegraphics[scale=0.31]{system-overview.eps}
+\includegraphics[scale=0.35]{system-overview.eps}
 \end{center}
 \caption{System overview}
 \label{System overview}
@@ -809,9 +792,9 @@ an object that has the following properties.
   }
 \end{Verbatim}
 
-\begin{figure}[tb]
+\begin{figure}[tbp]
 \begin{center}
-\includegraphics[scale=0.34]{objects-relationship.eps}
+\includegraphics[scale=0.37]{objects-relationship.eps}
 \end{center}
 \caption{Relationship of objects}
 \label{Relationship of objects}
@@ -926,9 +909,9 @@ releases the UI-thread. This allows mouse clicks and other event handlers
 to be executed in the gap between time slices, and the program can respond
 to the user without any large delay.
 
-\begin{figure}[tb]
+\begin{figure}[tbp]
 \begin{center}
-\includegraphics[scale=0.35]{execution-image.eps}
+\includegraphics[scale=0.39]{execution-image.eps}
 \end{center}
 \caption{Image of UI-thread when using provided system}
 \label{Image of UI-thread when using provided system}
@@ -1121,13 +1104,12 @@ blocks will almost directly correspond to continuation procedures, as will
 the goto statements to return statements. However, care must be taken so that
 the continuation always returns a context object.
 
-\begin{figure*}[tp]
+\begin{figure*}[tbp]
 \begin{center}
 \begin{tabular}{cc}
 
 \begin{minipage}{.4\textwidth}
 \begin{center}
-\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
 function fib (n) {
   var x, y, z;
@@ -1141,11 +1123,9 @@ function fib (n) {
   return x;
 }
 \end{Verbatim}
-\renewcommand{\baselinestretch}{1}\selectfont
 {\footnotesize (a) Original program}
 \vspace{3.5em}
 
-\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
 function fib ( n ) {
     var x, y, z;
@@ -1162,7 +1142,6 @@ function fib ( n ) {
     return x;
 }
 \end{Verbatim}
-\renewcommand{\baselinestretch}{1}\selectfont
 {\footnotesize (b) Rewritten with goto and label}
 \end{center}
 \end{minipage}
@@ -1171,7 +1150,6 @@ function fib ( n ) {
 
 \begin{minipage}{.52\textwidth}
 \begin{center}
-\renewcommand{\baselinestretch}{0.7}\selectfont
 \begin{Verbatim}[frame=single]
  1: function fib ($this, $args, $cont) {
  2:   return function (n) {
@@ -1220,7 +1198,6 @@ function fib ( n ) {
 45:   }.apply($this, $args);
 46: }
 \end{Verbatim}
-\renewcommand{\baselinestretch}{1}\selectfont
 {\footnotesize (c) Final result}
 \end{center}
 \end{minipage}
@@ -1306,7 +1283,7 @@ argument list. This is the same for other types of expressions as well.
 
 \section{Evaluation} \label{Evaluation}
 
-\begin{figure*}[p]
+\begin{figure*}[tbp]
 	\begin{center}
 
 		\begin{center}
@@ -1319,7 +1296,6 @@ argument list. This is the same for other types of expressions as well.
 
 		\begin{tabular}{cc}
 			\begin{minipage}{.48\textwidth}
-				\renewcommand{\baselinestretch}{0.7}\selectfont
 \begin{Verbatim}[frame=single]
 function getArticle (id, cont) {
  if (article[id]) {
@@ -1352,14 +1328,12 @@ function backgroundLoad (ids, cont) {
  loop();
 }
 \end{Verbatim}
-				\renewcommand{\baselinestretch}{1}\selectfont
 				\begin{center}\footnotesize
 					(a) Implemenmtation with Prototype
 				\end{center}
 			\end{minipage}
 			
 			\begin{minipage}{.48\textwidth}
-				\renewcommand{\baselinestretch}{0.75}\selectfont
 \begin{Verbatim}[frame=single]
 function getArticle (id) {
   if (article[id]) {
@@ -1383,7 +1357,6 @@ function backgroundLoad (ids) {
   }
 }
 \end{Verbatim}
-				\renewcommand{\baselinestretch}{1}\selectfont
 				\begin{center}\footnotesize
 					(b) Implementation with the proposed system
 				\end{center}
